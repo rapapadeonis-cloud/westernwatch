@@ -1,0 +1,6 @@
+{
+  "name": "ПОЛДЕНЬ — Минималистичные наручные часы",
+  "description": "Интернет-магазин повседневных минималистичных наручных часов в светлой эстетике с каталогом, фильтрами и ценами в белорусских рублях (BYN).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,250 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'rapapadeonis@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidSpecs(specs) {
+      return specs is map
+        && specs.keys().hasAll([
+          'movement',
+          'diameterMm',
+          'thicknessMm',
+          'crystal',
+          'waterResistance',
+          'strapWidthMm',
+          'caseMaterial'
+        ])
+        && specs.keys().hasOnly([
+          'movement',
+          'diameterMm',
+          'thicknessMm',
+          'crystal',
+          'waterResistance',
+          'strapWidthMm',
+          'caseMaterial'
+        ])
+        && specs.movement is string && specs.movement.size() >= 1 && specs.movement.size() <= 100
+        && specs.diameterMm is number && specs.diameterMm >= 20 && specs.diameterMm <= 60
+        && specs.thicknessMm is number && specs.thicknessMm >= 2 && specs.thicknessMm <= 25
+        && specs.crystal is string && specs.crystal.size() >= 1 && specs.crystal.size() <= 100
+        && specs.waterResistance is string && specs.waterResistance.size() >= 1 && specs.waterResistance.size() <= 100
+        && specs.strapWidthMm is number && specs.strapWidthMm >= 8 && specs.strapWidthMm <= 32
+        && specs.caseMaterial is string && specs.caseMaterial.size() >= 1 && specs.caseMaterial.size() <= 100;
+    }
+
+    function isValidStrapObject(strap) {
+      return strap is map
+        && strap.keys().hasAll(['id', 'label', 'material', 'swatchHex', 'priceDelta'])
+        && strap.keys().hasOnly(['id', 'label', 'material', 'swatchHex', 'priceDelta'])
+        && strap.id is string && strap.id.size() >= 1 && strap.id.size() <= 64 && strap.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && strap.label is string && strap.label.size() >= 1 && strap.label.size() <= 80
+        && strap.material in ['Кожа', 'Металл', 'Текстиль']
+        && strap.swatchHex is string && strap.swatchHex.size() == 7 && strap.swatchHex.matches('^#[0-9a-fA-F]{6}$')
+        && strap.priceDelta is number && strap.priceDelta >= -5000 && strap.priceDelta <= 5000;
+    }
+
+    function isValidWatch(data) {
+      return data.keys().hasAll([
+          'sku',
+          'name',
+          'collection',
+          'basePriceByn',
+          'shortNote',
+          'description',
+          'image',
+          'imageAlt',
+          'inStock',
+          'stockNote',
+          'featuredRank',
+          'defaultStrapMaterial',
+          'specs',
+          'straps',
+          'isPublished',
+          'ownerId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'sku',
+          'name',
+          'collection',
+          'basePriceByn',
+          'shortNote',
+          'description',
+          'image',
+          'imageAlt',
+          'inStock',
+          'stockNote',
+          'featuredRank',
+          'defaultStrapMaterial',
+          'specs',
+          'straps',
+          'isPublished',
+          'ownerId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.sku is string && data.sku.size() >= 1 && data.sku.size() <= 40
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.collection in ['Классика', 'Ультратонкие', 'Хронографы', 'Унисекс']
+        && data.basePriceByn is number && data.basePriceByn >= 1 && data.basePriceByn <= 100000
+        && data.shortNote is string && data.shortNote.size() >= 1 && data.shortNote.size() <= 120
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 1500
+        && data.image is string && data.image.size() >= 1 && data.image.size() <= 500 && data.image.matches('^(https://|/)')
+        && data.imageAlt is string && data.imageAlt.size() >= 1 && data.imageAlt.size() <= 200
+        && data.inStock is bool
+        && data.stockNote is string && data.stockNote.size() <= 60
+        && data.featuredRank is number && data.featuredRank >= 0 && data.featuredRank <= 10000
+        && data.defaultStrapMaterial in ['Кожа', 'Металл', 'Текстиль']
+        && isValidSpecs(data.specs)
+        && data.straps is list && data.straps.size() >= 1 && data.straps.size() <= 8 && isValidStrapObject(data.straps[0])
+        && data.isPublished is bool
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStoreSettings(data) {
+      return data.keys().hasAll([
+          'brandName',
+          'telegramUsername',
+          'city',
+          'deliverySummary',
+          'pickupAddress',
+          'workingHours',
+          'freeDeliveryThresholdByn',
+          'ownerId',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'brandName',
+          'telegramUsername',
+          'city',
+          'deliverySummary',
+          'pickupAddress',
+          'workingHours',
+          'freeDeliveryThresholdByn',
+          'ownerId',
+          'updatedAt'
+        ])
+        && data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 60
+        && data.telegramUsername is string && data.telegramUsername.size() <= 64 && data.telegramUsername.matches('^[a-zA-Z0-9_]*$')
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 60
+        && data.deliverySummary is string && data.deliverySummary.size() >= 1 && data.deliverySummary.size() <= 300
+        && data.pickupAddress is string && data.pickupAddress.size() <= 200
+        && data.workingHours is string && data.workingHours.size() <= 100
+        && data.freeDeliveryThresholdByn is number && data.freeDeliveryThresholdByn >= 0 && data.freeDeliveryThresholdByn <= 100000
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.updatedAt is timestamp;
+    }
+
+    // Storefront watch catalog
+    match /watches/{watchId} {
+      allow get: if isValidId(watchId) && (existing().isPublished == true || isAdmin());
+      allow list: if resource.data.isPublished == true || isAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(watchId)
+        && isValidWatch(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isVerifiedUser()
+        && isValidId(watchId)
+        && isValidWatch(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'sku',
+          'name',
+          'collection',
+          'basePriceByn',
+          'shortNote',
+          'description',
+          'image',
+          'imageAlt',
+          'inStock',
+          'stockNote',
+          'featuredRank',
+          'defaultStrapMaterial',
+          'specs',
+          'straps',
+          'isPublished',
+          'updatedAt'
+        ])
+        && isAdmin();
+      allow delete: if isVerifiedUser()
+        && isValidId(watchId)
+        && isAdmin();
+    }
+
+    // Public storefront settings (single document: 'public')
+    match /storeSettings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'public';
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(settingId)
+        && settingId == 'public'
+        && isValidStoreSettings(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isVerifiedUser()
+        && isValidId(settingId)
+        && settingId == 'public'
+        && isValidStoreSettings(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'brandName',
+          'telegramUsername',
+          'city',
+          'deliverySummary',
+          'pickupAddress',
+          'workingHours',
+          'freeDeliveryThresholdByn',
+          'updatedAt'
+        ])
+        && isAdmin();
+      allow delete: if false;
+    }
+
+    // Protected admin markers (no client writes)
+    match /admins/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list, create, update, delete: if false;
+    }
+  }
+}

@@ -1,0 +1,819 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  ArrowDown,
+  Search,
+  Send,
+  Settings2,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react';
+import { User, onAuthStateChanged } from 'firebase/auth';
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  limit,
+  query,
+  where,
+} from 'firebase/firestore';
+import {
+  COLLECTIONS,
+  CaseSizeGroup,
+  DEFAULT_STORE_SETTINGS,
+  DEFAULT_WATCHES,
+  SIZE_FILTERS,
+  STRAP_FILTERS,
+  SortOption,
+  StoreSettings,
+  StrapMaterial,
+  Watch,
+  WatchCollection,
+  buildTelegramUrl,
+  buildWatchInquiryMessage,
+  formatByn,
+} from './data/watches';
+import {
+  ADMIN_EMAIL,
+  OperationType,
+  auth,
+  db,
+  handleFirestoreError,
+  testConnection,
+} from './firebase';
+import { Header } from './components/Header';
+import { WatchImage } from './components/WatchImage';
+import { WatchDetailModal } from './components/WatchDetailModal';
+import { AdminPanel } from './components/AdminPanel';
+import { TelegramMissingModal } from './components/TelegramMissingModal';
+
+export default function App() {
+  const [collectionFilter, setCollectionFilter] = useState<
+    'Все' | WatchCollection
+  >('Все');
+  const [strapFilter, setStrapFilter] = useState<'Все' | StrapMaterial>('Все');
+  const [sizeFilter, setSizeFilter] = useState<CaseSizeGroup>('all');
+  const [sortBy, setSortBy] = useState<SortOption>('popular');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+
+  const [authReady, setAuthReady] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  const [cloudWatches, setCloudWatches] = useState<Watch[]>([]);
+  const [hasCloudWatches, setHasCloudWatches] = useState(false);
+  const [settings, setSettings] = useState<StoreSettings>(DEFAULT_STORE_SETTINGS);
+  const [dataLoading, setDataLoading] = useState(true);
+
+  const [selectedWatch, setSelectedWatch] = useState<Watch | null>(null);
+  const [adminOpen, setAdminOpen] = useState(false);
+  const [adminTab, setAdminTab] = useState<'watches' | 'settings'>('watches');
+  const [tgModalOpen, setTgModalOpen] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    void testConnection();
+  }, []);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
+      setUser(nextUser);
+      if (nextUser && nextUser.emailVerified) {
+        if (nextUser.email === ADMIN_EMAIL) {
+          setIsAdmin(true);
+        } else {
+          try {
+            const marker = await getDoc(doc(db, 'admins', nextUser.uid));
+            setIsAdmin(marker.exists());
+          } catch {
+            setIsAdmin(false);
+          }
+        }
+      } else {
+        setIsAdmin(false);
+      }
+      setAuthReady(true);
+    });
+    return unsubscribe;
+  }, []);
+
+  const loadStoreData = useCallback(async (adminMode: boolean) => {
+    setDataLoading(true);
+    try {
+      const settingsSnap = await getDoc(doc(db, 'storeSettings', 'public'));
+      if (settingsSnap.exists()) {
+        const raw = settingsSnap.data() as Partial<StoreSettings>;
+        setSettings({
+          brandName: raw.brandName || DEFAULT_STORE_SETTINGS.brandName,
+          telegramUsername: raw.telegramUsername ?? '',
+          city: raw.city || DEFAULT_STORE_SETTINGS.city,
+          deliverySummary:
+            raw.deliverySummary || DEFAULT_STORE_SETTINGS.deliverySummary,
+          pickupAddress: raw.pickupAddress ?? '',
+          workingHours: raw.workingHours ?? '',
+          freeDeliveryThresholdByn:
+            typeof raw.freeDeliveryThresholdByn === 'number'
+              ? raw.freeDeliveryThresholdByn
+              : DEFAULT_STORE_SETTINGS.freeDeliveryThresholdByn,
+        });
+      }
+    } catch (error) {
+      handleFirestoreError(error, OperationType.GET, 'storeSettings/public');
+    }
+
+    try {
+      const watchesQuery = adminMode
+        ? query(collection(db, 'watches'), limit(50))
+        : query(
+            collection(db, 'watches'),
+            where('isPublished', '==', true),
+            limit(50)
+          );
+      const snapshot = await getDocs(watchesQuery);
+      if (!snapshot.empty) {
+        const loaded: Watch[] = snapshot.docs.map((docSnap) => {
+          const data = docSnap.data() as Omit<Watch, 'id'>;
+          return {
+            ...data,
+            id: docSnap.id,
+          };
+        });
+        loaded.sort((a, b) => a.featuredRank - b.featuredRank);
+        setCloudWatches(loaded);
+        setHasCloudWatches(true);
+      } else {
+        setCloudWatches([]);
+        setHasCloudWatches(false);
+      }
+    } catch (error) {
+      handleFirestoreError(error, OperationType.LIST, 'watches');
+    } finally {
+      setDataLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!authReady) return;
+    void loadStoreData(isAdmin);
+  }, [authReady, isAdmin, loadStoreData]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), 3200);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
+  const allWatches = hasCloudWatches ? cloudWatches : DEFAULT_WATCHES;
+  const visibleStoreWatches = useMemo(
+    () => allWatches.filter((watch) => watch.isPublished),
+    [allWatches]
+  );
+
+  const filteredWatches = useMemo(() => {
+    const normalizedQuery = searchQuery.trim().toLowerCase();
+
+    const matches = visibleStoreWatches.filter((watch) => {
+      if (collectionFilter !== 'Все' && watch.collection !== collectionFilter) {
+        return false;
+      }
+
+      if (strapFilter !== 'Все') {
+        const hasStrap = watch.straps.some(
+          (strap) => strap.material === strapFilter
+        );
+        if (!hasStrap) return false;
+      }
+
+      if (sizeFilter === 'compact' && watch.specs.diameterMm > 36) return false;
+      if (
+        sizeFilter === 'medium' &&
+        (watch.specs.diameterMm < 38 || watch.specs.diameterMm > 40)
+      ) {
+        return false;
+      }
+      if (sizeFilter === 'large' && watch.specs.diameterMm < 42) return false;
+
+      if (normalizedQuery) {
+        const haystack = [
+          watch.name,
+          watch.collection,
+          watch.sku,
+          watch.shortNote,
+          watch.specs.caseMaterial,
+          ...watch.straps.map((strap) => strap.label),
+        ]
+          .join(' ')
+          .toLowerCase();
+        if (!haystack.includes(normalizedQuery)) return false;
+      }
+
+      return true;
+    });
+
+    return [...matches].sort((a, b) => {
+      if (sortBy === 'price-asc') return a.basePriceByn - b.basePriceByn;
+      if (sortBy === 'price-desc') return b.basePriceByn - a.basePriceByn;
+      return a.featuredRank - b.featuredRank;
+    });
+  }, [
+    visibleStoreWatches,
+    collectionFilter,
+    strapFilter,
+    sizeFilter,
+    sortBy,
+    searchQuery,
+  ]);
+
+  const hasActiveFilters =
+    collectionFilter !== 'Все' ||
+    strapFilter !== 'Все' ||
+    sizeFilter !== 'all' ||
+    searchQuery.trim() !== '' ||
+    sortBy !== 'popular';
+
+  const resetFilters = () => {
+    setCollectionFilter('Все');
+    setStrapFilter('Все');
+    setSizeFilter('all');
+    setSortBy('popular');
+    setSearchQuery('');
+  };
+
+  const openAdmin = (targetTab: 'watches' | 'settings' = 'watches') => {
+    setAdminTab(targetTab);
+    setAdminOpen(true);
+  };
+
+  const flagship = visibleStoreWatches[0] ?? DEFAULT_WATCHES[0];
+  const minPriceByn = visibleStoreWatches.length
+    ? Math.min(...visibleStoreWatches.map((w) => w.basePriceByn))
+    : 420;
+  const generalTelegramUrl = buildTelegramUrl(
+    settings.telegramUsername,
+    `Здравствуйте! Подскажите, пожалуйста, по наличию часов и доставке по г. ${settings.city}.`
+  );
+
+  const getCountWord = (count: number) => {
+    if (count === 1) return 'модель';
+    if (count >= 2 && count <= 4) return 'модели';
+    return 'моделей';
+  };
+
+  return (
+    <div id="top" className="min-h-screen bg-white text-[#141413]">
+      <Header
+        brandName={settings.brandName}
+        telegramUsername={settings.telegramUsername}
+        onTelegramUnconfigured={() => setTgModalOpen(true)}
+        onSelectCollectionShortcut={() => setCollectionFilter('Классика')}
+      />
+
+      <main>
+        {/* Hero Section */}
+        <section className="mx-auto max-w-[1240px] px-5 pt-10 pb-16 sm:px-8 sm:pt-14 sm:pb-24">
+          <div className="grid grid-cols-1 items-stretch gap-10 lg:grid-cols-12 lg:gap-12">
+            <div className="flex flex-col justify-center lg:col-span-5">
+              <p className="text-[13px] text-[#6b6b68]">
+                {settings.city} · Коллекция на каждый день
+              </p>
+              <h1 className="mt-4 font-display text-[clamp(2.65rem,4.8vw,4.25rem)] font-normal leading-[1.06] tracking-[-0.01em] text-[#141413]">
+                Тихая точность на каждый день
+              </h1>
+              <p className="mt-6 max-w-md text-[15px] leading-[1.65] text-[#4a4d52]">
+                Наручные часы без лишних деталей: матовые белые циферблаты,
+                сталь 316L, сапфировое стекло и сменные ремешки. Цены в
+                белорусских рублях, заказ и примерка через личные сообщения в
+                Telegram с доставкой по г. {settings.city}.
+              </p>
+              <div className="mt-8 flex flex-wrap items-center gap-6">
+                <a
+                  href="#catalog"
+                  className="inline-flex min-h-[48px] items-center justify-center bg-[#141413] px-7 py-3 text-[14px] font-medium text-white transition-colors duration-150 hover:bg-[#2b2b29] whitespace-nowrap"
+                >
+                  Смотреть каталог
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setSelectedWatch(flagship)}
+                  className="inline-flex min-h-[44px] items-center gap-2 text-[14px] font-medium text-[#141413] transition-colors hover:text-[#6b6b68] hover:underline underline-offset-4 whitespace-nowrap"
+                >
+                  <span>О модели {flagship.name}</span>
+                  <ArrowDown
+                    className="h-4 w-4 -rotate-90 stroke-[1.5]"
+                    aria-hidden="true"
+                  />
+                </button>
+              </div>
+              <dl className="mt-12 grid grid-cols-3 gap-6 border-t border-[#e5e5e2] pt-6">
+                <div>
+                  <dt className="text-[12px] text-[#6b6b68]">Корпус</dt>
+                  <dd className="mt-1 text-[15px] font-medium tabular-nums text-[#141413]">
+                    34–42 мм
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[12px] text-[#6b6b68]">От</dt>
+                  <dd className="mt-1 text-[15px] font-medium tabular-nums text-[#141413]">
+                    {formatByn(minPriceByn)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[12px] text-[#6b6b68]">Доставка</dt>
+                  <dd className="mt-1 text-[15px] font-medium text-[#141413]">
+                    {settings.city}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+
+            <div className="lg:col-span-7">
+              <button
+                type="button"
+                onClick={() => setSelectedWatch(flagship)}
+                className="group relative block h-full min-h-[340px] w-full overflow-hidden bg-[#f3f3f1] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141413] focus-visible:ring-offset-4"
+                aria-label={`Открыть карточку ${flagship.name}`}
+              >
+                <WatchImage
+                  src={flagship.image}
+                  alt={flagship.imageAlt}
+                  title={flagship.name}
+                  priority
+                  className="aspect-[4/3] h-full w-full transition-transform duration-500 ease-out group-hover:scale-[1.02] lg:aspect-auto"
+                />
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* Catalog Section */}
+        <section
+          id="catalog"
+          className="scroll-mt-20 border-t border-[#e5e5e2] bg-white py-16 sm:py-24"
+        >
+          <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
+            <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+              <div>
+                <h2 className="font-display text-[clamp(2rem,3.4vw,2.75rem)] font-normal leading-tight text-[#141413]">
+                  Каталог часов
+                </h2>
+                <p className="mt-2 text-[14px] text-[#6b6b68]">
+                  Выберите модель и напишите в Telegram, чтобы уточнить наличие
+                  и договориться о примерке в г. {settings.city}.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-5">
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => openAdmin('watches')}
+                    className="inline-flex min-h-[38px] items-center gap-2 border border-[#141413] px-3.5 py-1.5 text-[13px] font-medium text-[#141413] transition-colors hover:bg-[#141413] hover:text-white whitespace-nowrap"
+                  >
+                    <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Добавить или изменить часы</span>
+                  </button>
+                )}
+                <p className="text-[13px] tabular-nums text-[#6b6b68]">
+                  Показано: {filteredWatches.length}{' '}
+                  {getCountWord(filteredWatches.length)}
+                </p>
+              </div>
+            </div>
+
+            {/* Filter Controls */}
+            <div className="mt-8 border-y border-[#e5e5e2] py-4">
+              <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                <div
+                  role="tablist"
+                  aria-label="Фильтр по коллекции"
+                  className="flex items-center gap-1 overflow-x-auto bg-[#f3f3f1] p-1"
+                >
+                  {COLLECTIONS.map((entry) => {
+                    const active = collectionFilter === entry;
+                    return (
+                      <button
+                        key={entry}
+                        role="tab"
+                        aria-selected={active}
+                        type="button"
+                        onClick={() => setCollectionFilter(entry)}
+                        className={`min-h-[38px] px-3.5 py-1.5 text-[13px] font-medium transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141413] ${
+                          active
+                            ? 'bg-white text-[#141413]'
+                            : 'text-[#6b6b68] hover:text-[#141413]'
+                        }`}
+                      >
+                        {entry}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <div className="relative flex-1 lg:w-64">
+                    <Search
+                      className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 stroke-[1.5] text-[#6b6b68]"
+                      aria-hidden="true"
+                    />
+                    <input
+                      type="search"
+                      value={searchQuery}
+                      onChange={(event) => setSearchQuery(event.target.value)}
+                      placeholder="Поиск модели или артикула"
+                      aria-label="Поиск по каталогу"
+                      className="h-10 w-full border border-[#e5e5e2] bg-white pl-9 pr-3 text-[13px] text-[#141413] placeholder:text-[#9a9a95] focus:border-[#141413] focus:outline-none"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setMobileFiltersOpen((prev) => !prev)}
+                    aria-expanded={mobileFiltersOpen}
+                    className="inline-flex h-10 items-center gap-2 border border-[#e5e5e2] px-3.5 text-[13px] font-medium text-[#141413] whitespace-nowrap shrink-0 lg:hidden"
+                  >
+                    <SlidersHorizontal
+                      className="h-4 w-4 stroke-[1.5]"
+                      aria-hidden="true"
+                    />
+                    <span>Фильтры</span>
+                  </button>
+                </div>
+              </div>
+
+              <div
+                className={`mt-4 flex-col gap-4 border-t border-[#efefe9] pt-4 lg:flex lg:flex-row lg:items-center lg:justify-between ${
+                  mobileFiltersOpen ? 'flex' : 'hidden lg:flex'
+                }`}
+              >
+                <div className="flex flex-wrap items-center gap-x-8 gap-y-3 text-[13px]">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[#6b6b68]">Ремешок:</span>
+                    {STRAP_FILTERS.map((material) => {
+                      const active = strapFilter === material;
+                      return (
+                        <button
+                          key={material}
+                          type="button"
+                          onClick={() => setStrapFilter(material)}
+                          className={`min-h-[34px] px-2.5 py-1 transition-colors whitespace-nowrap shrink-0 ${
+                            active
+                              ? 'bg-[#141413] text-white'
+                              : 'text-[#4a4d52] hover:bg-[#f3f3f1] hover:text-[#141413]'
+                          }`}
+                        >
+                          {material}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[#6b6b68]">Диаметр:</span>
+                    {SIZE_FILTERS.map((size) => {
+                      const active = sizeFilter === size.id;
+                      return (
+                        <button
+                          key={size.id}
+                          type="button"
+                          onClick={() => setSizeFilter(size.id)}
+                          className={`min-h-[34px] px-2.5 py-1 tabular-nums transition-colors whitespace-nowrap shrink-0 ${
+                            active
+                              ? 'bg-[#141413] text-white'
+                              : 'text-[#4a4d52] hover:bg-[#f3f3f1] hover:text-[#141413]'
+                          }`}
+                        >
+                          {size.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-5 lg:justify-end">
+                  <label className="flex items-center gap-2 text-[13px] text-[#6b6b68]">
+                    <span className="whitespace-nowrap">Сортировка:</span>
+                    <select
+                      value={sortBy}
+                      onChange={(event) =>
+                        setSortBy(event.target.value as SortOption)
+                      }
+                      className="h-9 border border-[#e5e5e2] bg-white px-2.5 text-[13px] text-[#141413] focus:border-[#141413] focus:outline-none"
+                    >
+                      <option value="popular">По популярности</option>
+                      <option value="price-asc">Сначала дешевле</option>
+                      <option value="price-desc">Сначала дороже</option>
+                    </select>
+                  </label>
+
+                  {hasActiveFilters && (
+                    <button
+                      type="button"
+                      onClick={resetFilters}
+                      className="inline-flex min-h-[34px] items-center gap-1 text-[13px] text-[#6b6b68] transition-colors hover:text-[#141413] whitespace-nowrap shrink-0"
+                    >
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Сбросить</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Product Grid */}
+            {dataLoading ? (
+              <div className="mt-10 grid grid-cols-1 gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+                {[1, 2, 3].map((slot) => (
+                  <div key={slot} className="animate-pulse">
+                    <div className="aspect-[4/3] w-full bg-[#f3f3f1]" />
+                    <div className="mt-4 h-3 w-28 bg-[#f3f3f1]" />
+                    <div className="mt-2 h-5 w-44 bg-[#f3f3f1]" />
+                    <div className="mt-2 h-3 w-36 bg-[#f3f3f1]" />
+                  </div>
+                ))}
+              </div>
+            ) : filteredWatches.length === 0 ? (
+              <div className="my-16 flex flex-col items-center justify-center border border-[#e5e5e2] bg-[#f8f8f6] px-6 py-16 text-center">
+                <p className="font-display text-3xl text-[#141413]">
+                  По вашим параметрам ничего не найдено
+                </p>
+                <p className="mt-2 max-w-md text-[14px] text-[#6b6b68]">
+                  Попробуйте выбрать другой материал ремешка, диаметр корпуса
+                  или сбросить активные фильтры.
+                </p>
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="mt-6 min-h-[44px] bg-[#141413] px-6 py-2.5 text-[13px] font-medium text-white transition-colors hover:bg-[#2b2b29]"
+                >
+                  Сбросить фильтры
+                </button>
+              </div>
+            ) : (
+              <div className="mt-10 grid grid-cols-1 gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+                {filteredWatches.map((watch) => {
+                  const cardTelegramUrl = buildTelegramUrl(
+                    settings.telegramUsername,
+                    buildWatchInquiryMessage(watch)
+                  );
+                  return (
+                    <article
+                      key={watch.id}
+                      className="group flex flex-col transition-transform duration-200 ease-out hover:-translate-y-0.5"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setSelectedWatch(watch)}
+                        className="block w-full overflow-hidden bg-[#f3f3f1] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141413] focus-visible:ring-offset-4"
+                        aria-label={`Подробнее о часах ${watch.name}`}
+                      >
+                        <WatchImage
+                          src={watch.image}
+                          alt={watch.imageAlt}
+                          title={watch.name}
+                          className="aspect-[4/3] w-full transition-transform duration-300 ease-out group-hover:scale-[1.02]"
+                        />
+                      </button>
+
+                      <div className="mt-4 flex flex-1 flex-col">
+                        <div className="flex items-center gap-2 text-[12px] text-[#6b6b68]">
+                          <span>{watch.collection}</span>
+                          <span aria-hidden="true">·</span>
+                          <span className="tabular-nums">
+                            {watch.specs.diameterMm} мм
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span>{watch.defaultStrapMaterial}</span>
+                        </div>
+
+                        <div className="mt-1.5 flex items-baseline justify-between gap-4">
+                          <h3 className="text-[17px] font-semibold text-[#141413]">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedWatch(watch)}
+                              className="text-left transition-colors hover:text-[#4a4d52] focus-visible:outline-none focus-visible:underline"
+                            >
+                              {watch.name}
+                            </button>
+                          </h3>
+                          <span className="text-[15px] font-medium tabular-nums text-[#141413] whitespace-nowrap shrink-0">
+                            {formatByn(watch.basePriceByn)}
+                          </span>
+                        </div>
+
+                        <p className="mt-1 text-[13px] text-[#6b6b68]">
+                          {watch.shortNote}
+                        </p>
+
+                        <div className="mt-4 flex items-center gap-4 border-t border-[#efefe9] pt-3.5">
+                          {cardTelegramUrl ? (
+                            <a
+                              href={cardTelegramUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex min-h-[38px] items-center gap-1.5 bg-[#141413] px-4 py-2 text-[13px] font-medium text-white transition-colors duration-150 hover:bg-[#2b2b29] whitespace-nowrap shrink-0"
+                            >
+                              <Send
+                                className="h-3.5 w-3.5 stroke-[1.75]"
+                                aria-hidden="true"
+                              />
+                              <span>Написать в Telegram</span>
+                            </a>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setTgModalOpen(true)}
+                              className="inline-flex min-h-[38px] items-center gap-1.5 bg-[#141413] px-4 py-2 text-[13px] font-medium text-white transition-colors duration-150 hover:bg-[#2b2b29] whitespace-nowrap shrink-0"
+                            >
+                              <Send
+                                className="h-3.5 w-3.5 stroke-[1.75]"
+                                aria-hidden="true"
+                              />
+                              <span>Написать в Telegram</span>
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setSelectedWatch(watch)}
+                            className="min-h-[38px] text-[13px] font-medium text-[#4a4d52] transition-colors hover:text-[#141413] hover:underline underline-offset-4 whitespace-nowrap shrink-0"
+                          >
+                            Подробнее
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* Craftsmanship & Delivery Section */}
+        <section
+          id="about"
+          className="scroll-mt-20 border-t border-[#e5e5e2] bg-[#f8f8f6] py-16 sm:py-24"
+        >
+          <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
+            <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
+              <div className="lg:col-span-5">
+                <h2 className="font-display text-[clamp(2rem,3.2vw,2.65rem)] font-normal leading-tight text-[#141413]">
+                  Созданы для спокойного ритма
+                </h2>
+              </div>
+              <div className="lg:col-span-7">
+                <p className="max-w-2xl text-[15px] leading-[1.7] text-[#4a4d52]">
+                  Мы убрали с циферблата всё, что отвлекает от времени. Каждая
+                  модель собирается в корпусе из гипоаллергенной стали 316L с
+                  быстросъёмными ремешками — менять характер часов от делового
+                  до повседневного можно за несколько секунд без инструмента.
+                </p>
+              </div>
+            </div>
+
+            <div
+              id="delivery"
+              className="mt-14 grid scroll-mt-24 grid-cols-1 gap-8 border-t border-[#e5e5e2] pt-10 md:grid-cols-3 md:gap-12"
+            >
+              <div>
+                <h3 className="text-[15px] font-semibold text-[#141413]">
+                  01. Материалы и стекло
+                </h3>
+                <p className="mt-2 text-[14px] leading-relaxed text-[#6b6b68]">
+                  Японские механизмы Miyota и Seiko, нержавеющая сталь 316L и
+                  устойчивое к царапинам сапфировое стекло в базовых моделях.
+                </p>
+              </div>
+              <div>
+                <h3 className="text-[15px] font-semibold text-[#141413]">
+                  02. Доставка: {settings.city}
+                </h3>
+                <p className="mt-2 text-[14px] leading-relaxed text-[#6b6b68]">
+                  {settings.deliverySummary}
+                  {settings.pickupAddress && (
+                    <span className="mt-1 block text-[13px] text-[#4a4d52]">
+                      {settings.pickupAddress}
+                    </span>
+                  )}
+                </p>
+              </div>
+              <div>
+                <h3 className="text-[15px] font-semibold text-[#141413]">
+                  03. Заказ и оплата
+                </h3>
+                <p className="mt-2 text-[14px] leading-relaxed text-[#6b6b68]">
+                  Напишите в Telegram — подскажу наличие, пришлю живые фото и
+                  договоримся о примерке. Оплата при получении картой или
+                  наличными, гарантия 24 месяца.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      {/* Footer */}
+      <footer className="border-t border-[#e5e5e2] bg-white py-12">
+        <div className="mx-auto flex max-w-[1240px] flex-col gap-8 px-5 sm:px-8 md:flex-row md:items-center md:justify-between">
+          <div>
+            <p className="font-display text-2xl tracking-[0.14em] text-[#141413]">
+              {settings.brandName}
+            </p>
+            <p className="mt-1.5 text-[13px] text-[#6b6b68]">
+              {settings.city}
+              {settings.workingHours ? ` · ${settings.workingHours}` : ''}
+              {settings.telegramUsername
+                ? ` · @${settings.telegramUsername}`
+                : ''}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-6 text-[13px] text-[#4a4d52]">
+            <a href="#catalog" className="hover:text-[#141413]">
+              Каталог
+            </a>
+            <a href="#about" className="hover:text-[#141413]">
+              О бренде
+            </a>
+            <a href="#delivery" className="hover:text-[#141413]">
+              Доставка
+            </a>
+            {generalTelegramUrl ? (
+              <a
+                href={generalTelegramUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-[#141413]"
+              >
+                Telegram
+              </a>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setTgModalOpen(true)}
+                className="hover:text-[#141413]"
+              >
+                Telegram
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => openAdmin('watches')}
+              className="text-[#6b6b68] hover:text-[#141413]"
+            >
+              Управление магазином
+            </button>
+          </div>
+        </div>
+
+        <div className="mx-auto mt-8 max-w-[1240px] border-t border-[#efefe9] px-5 pt-6 text-[12px] text-[#6b6b68] sm:px-8">
+          © 2026 {settings.brandName}. {settings.city}. Все цены указаны в
+          белорусских рублях (BYN).
+        </div>
+      </footer>
+
+      {/* Toast Feedback */}
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-5 right-5 z-40 border border-[#e5e5e2] bg-white px-5 py-3.5 text-[13px] text-[#141413]"
+        >
+          {toast}
+        </div>
+      )}
+
+      {/* Detail Modal */}
+      <WatchDetailModal
+        watch={selectedWatch}
+        settings={settings}
+        onClose={() => setSelectedWatch(null)}
+        onTelegramUnconfigured={() => {
+          setSelectedWatch(null);
+          setTgModalOpen(true);
+        }}
+      />
+
+      {/* Telegram Not Set Modal */}
+      <TelegramMissingModal
+        open={tgModalOpen}
+        isAdmin={isAdmin}
+        onClose={() => setTgModalOpen(false)}
+        onOpenAdminSettings={() => openAdmin('settings')}
+      />
+
+      {/* Owner Admin Panel */}
+      <AdminPanel
+        open={adminOpen}
+        initialTab={adminTab}
+        user={user}
+        authReady={authReady}
+        isAdmin={isAdmin}
+        watches={allWatches}
+        hasCloudWatches={hasCloudWatches}
+        settings={settings}
+        onClose={() => setAdminOpen(false)}
+        onRefreshData={() => loadStoreData(isAdmin)}
+        onNotify={(message) => setToast(message)}
+      />
+    </div>
+  );
+}

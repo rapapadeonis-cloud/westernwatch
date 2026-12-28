@@ -1,0 +1,218 @@
+{
+  "entities": {
+    "Watch": {
+      "title": "Watch",
+      "description": "A wristwatch product displayed in the ПОЛДЕНЬ storefront catalog.",
+      "type": "object",
+      "properties": {
+        "sku": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Product article / SKU code."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name of the watch model."
+        },
+        "collection": {
+          "type": "string",
+          "enum": ["Классика", "Ультратонкие", "Хронографы", "Унисекс"],
+          "description": "Storefront collection category."
+        },
+        "basePriceByn": {
+          "type": "number",
+          "description": "Base price in Belarusian rubles (BYN), between 1 and 100000."
+        },
+        "shortNote": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "One-line subtitle shown on catalog cards."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1500,
+          "description": "Full product description shown in the detail modal."
+        },
+        "image": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "pattern": "^(https://|/)",
+          "description": "Safe HTTPS or local root-relative asset URL for the watch photograph."
+        },
+        "imageAlt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Accessible Russian alt text for the product photograph."
+        },
+        "inStock": {
+          "type": "boolean",
+          "description": "Whether the watch is currently available for order."
+        },
+        "stockNote": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Optional short availability label (e.g. 'В наличии')."
+        },
+        "featuredRank": {
+          "type": "number",
+          "description": "Sort priority for default catalog ordering (0 to 10000)."
+        },
+        "defaultStrapMaterial": {
+          "type": "string",
+          "enum": ["Кожа", "Металл", "Текстиль"],
+          "description": "Primary strap material displayed in catalog card metadata."
+        },
+        "specs": {
+          "type": "object",
+          "description": "Technical specifications map (movement, diameterMm, thicknessMm, crystal, waterResistance, strapWidthMm, caseMaterial)."
+        },
+        "straps": {
+          "type": "array",
+          "description": "Bounded list (1 to 8) of selectable strap variants with id, label, material, swatchHex, and priceDelta."
+        },
+        "isPublished": {
+          "type": "boolean",
+          "description": "Controls public visibility in storefront catalog queries."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the admin user who created the watch record."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server timestamp set on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated on every modification."
+        }
+      },
+      "required": [
+        "sku",
+        "name",
+        "collection",
+        "basePriceByn",
+        "shortNote",
+        "description",
+        "image",
+        "imageAlt",
+        "inStock",
+        "stockNote",
+        "featuredRank",
+        "defaultStrapMaterial",
+        "specs",
+        "straps",
+        "isPublished",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Public storefront settings edited by the store owner (Telegram handle, Volkovysk delivery details).",
+      "type": "object",
+      "properties": {
+        "brandName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Storefront wordmark shown in the header and footer."
+        },
+        "telegramUsername": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_]*$",
+          "description": "Seller Telegram username without leading @."
+        },
+        "city": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "City served by local delivery (default Волковыск)."
+        },
+        "deliverySummary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "Short delivery description shown in the storefront."
+        },
+        "pickupAddress": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Optional pickup address or meeting instruction."
+        },
+        "workingHours": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Opening hours or Telegram response hours."
+        },
+        "freeDeliveryThresholdByn": {
+          "type": "number",
+          "description": "Order threshold for free delivery in BYN (0 to 100000)."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the admin who initialized store settings."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "brandName",
+        "telegramUsername",
+        "city",
+        "deliverySummary",
+        "pickupAddress",
+        "workingHours",
+        "freeDeliveryThresholdByn",
+        "ownerId",
+        "updatedAt"
+      ]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Read-only self-check marker granting elevated storefront management privileges.",
+      "type": "object",
+      "properties": {
+        "grantedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when admin access was granted."
+        }
+      }
+    }
+  },
+  "firestore": {
+    "/watches/{watchId}": {
+      "schema": { "$ref": "#/entities/Watch" },
+      "description": "Storefront watch catalog documents; published watches are publicly readable, writes require verified admin."
+    },
+    "/storeSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/StoreSettings" },
+      "description": "Single public settings document at id 'public'; publicly readable, writes require verified admin."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Protected admin role lookup documents; client writes denied."
+    }
+  }
+}
