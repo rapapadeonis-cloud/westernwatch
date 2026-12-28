@@ -106,6 +106,16 @@ export function formatByn(amount: number): string {
   return `${new Intl.NumberFormat('ru-BY').format(amount)} BYN`;
 }
 
+export function resolveAssetUrl(url: string): string {
+  if (url.startsWith('/src/assets/')) {
+    const base = import.meta.env.BASE_URL.endsWith('/')
+      ? import.meta.env.BASE_URL
+      : `${import.meta.env.BASE_URL}/`;
+    return `${base}${url.slice(1)}`;
+  }
+  return url;
+}
+
 export const STUDIO_IMAGE_PRESETS = [
   {
     label: 'Классика, чёрная кожа',

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Watch } from 'lucide-react';
+import { resolveAssetUrl } from '../data/watches';
 
 interface WatchImageProps {
   src: string;
@@ -35,7 +36,7 @@ export function WatchImage({
 
   return (
     <img
-      src={src}
+      src={resolveAssetUrl(src)}
       alt={alt}
       loading={priority ? 'eager' : 'lazy'}
       referrerPolicy="no-referrer"

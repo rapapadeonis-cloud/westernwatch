@@ -34,6 +34,7 @@ import {
   buildTelegramUrl,
   formatByn,
   normalizeTelegramUsername,
+  resolveAssetUrl,
 } from '../data/watches';
 import {
   OperationType,
@@ -195,19 +196,24 @@ export function AdminPanel({
   useEffect(() => {
     if (open) {
       setTab(initialTab);
-      setBrandName(settings.brandName);
-      setTelegramInput(settings.telegramUsername);
-      setCity(settings.city);
-      setDeliverySummary(settings.deliverySummary);
-      setPickupAddress(settings.pickupAddress);
-      setWorkingHours(settings.workingHours);
-      setThreshold(String(settings.freeDeliveryThresholdByn));
       setFormError('');
       setSettingsError('');
       setSettingsSaved(false);
       setConfirmDeleteId(null);
+      setEditingForm(null);
     }
-  }, [open, initialTab, settings]);
+  }, [open, initialTab]);
+
+  useEffect(() => {
+    if (!open) return;
+    setBrandName(settings.brandName);
+    setTelegramInput(settings.telegramUsername);
+    setCity(settings.city);
+    setDeliverySummary(settings.deliverySummary);
+    setPickupAddress(settings.pickupAddress);
+    setWorkingHours(settings.workingHours);
+    setThreshold(String(settings.freeDeliveryThresholdByn));
+  }, [open, settings]);
 
   useEffect(() => {
     if (!open) return;
@@ -231,7 +237,32 @@ export function AdminPanel({
       await signInWithPopup(auth, googleProvider);
     } catch (error) {
       console.error('Google Sign-In failed:', error);
-      setFormError('Не удалось войти через Google. Попробуйте ещё раз.');
+      const code =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String((error as { code?: unknown }).code ?? '')
+          : '';
+      if (code === 'auth/unauthorized-domain') {
+        setFormError(
+          `Домен «${window.location.hostname}» не добавлен в разрешённые домены Firebase Authentication (Authentication → Settings → Authorized domains).`
+        );
+      } else if (code === 'auth/popup-blocked') {
+        setFormError(
+          'Браузер заблокировал всплывающее окно входа Google. Разрешите всплывающие окна для этого сайта и повторите попытку.'
+        );
+      } else if (
+        code === 'auth/popup-closed-by-user' ||
+        code === 'auth/cancelled-popup-request'
+      ) {
+        setFormError('Окно входа было закрыто. Нажмите кнопку ещё раз.');
+      } else if (code === 'auth/network-request-failed') {
+        setFormError(
+          'Нет связи с сервисами Google. Проверьте интернет или VPN.'
+        );
+      } else {
+        setFormError(
+          `Не удалось войти через Google${code ? ` (${code})` : ''}. Попробуйте ещё раз.`
+        );
+      }
     } finally {
       setAuthBusy(false);
     }
@@ -280,7 +311,14 @@ export function AdminPanel({
       await onRefreshData();
       onNotify('Базовые модели перенесены в базу магазина');
     } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, 'watches');
+      const msg =
+        error instanceof Error ? error.message : String(error);
+      setFormError(`Не удалось сохранить в базу: ${msg}`);
+      try {
+        handleFirestoreError(error, OperationType.WRITE, 'watches');
+      } catch {
+        // Logged by handleFirestoreError; surfaced visibly in formError above
+      }
     } finally {
       setSaving(false);
     }
@@ -412,6 +450,51 @@ export function AdminPanel({
       if (editingForm.isEditing && hasCloudWatches) {
         await updateDoc(watchRef, payloadBase);
         onNotify(`Модель «${name}» обновлена`);
+      } else if (!hasCloudWatches) {
+        // Keep all starter models when the owner edits or adds for the first time
+        const editedOrNewWatch = {
+          ...payloadBase,
+          ownerId: user.uid,
+          createdAt: serverTimestamp(),
+        };
+        const matchedExisting = watches.some((item) => item.id === docId);
+        await Promise.all(
+          watches.map(async (item) => {
+            const targetRef = doc(db, 'watches', item.id);
+            if (item.id === docId) {
+              await setDoc(targetRef, editedOrNewWatch);
+            } else {
+              await setDoc(targetRef, {
+                sku: item.sku,
+                name: item.name,
+                collection: item.collection,
+                basePriceByn: item.basePriceByn,
+                shortNote: item.shortNote,
+                description: item.description,
+                image: item.image,
+                imageAlt: item.imageAlt,
+                inStock: item.inStock,
+                stockNote: item.stockNote,
+                featuredRank: item.featuredRank,
+                defaultStrapMaterial: item.defaultStrapMaterial,
+                specs: item.specs,
+                straps: item.straps,
+                isPublished: item.isPublished,
+                ownerId: user.uid,
+                createdAt: serverTimestamp(),
+                updatedAt: serverTimestamp(),
+              });
+            }
+          })
+        );
+        if (!matchedExisting) {
+          await setDoc(watchRef, editedOrNewWatch);
+        }
+        onNotify(
+          editingForm.isEditing
+            ? `Модель «${name}» обновлена`
+            : `Модель «${name}» добавлена в каталог`
+        );
       } else {
         await setDoc(watchRef, {
           ...payloadBase,
@@ -420,14 +503,20 @@ export function AdminPanel({
         });
         onNotify(`Модель «${name}» добавлена в каталог`);
       }
-      setEditingForm(null);
       await onRefreshData();
+      setEditingForm(null);
     } catch (error) {
-      handleFirestoreError(
-        error,
-        editingForm.isEditing ? OperationType.UPDATE : OperationType.CREATE,
-        `watches/${docId}`
-      );
+      const msg = error instanceof Error ? error.message : String(error);
+      setFormError(`Не удалось сохранить модель: ${msg}`);
+      try {
+        handleFirestoreError(
+          error,
+          editingForm.isEditing ? OperationType.UPDATE : OperationType.CREATE,
+          `watches/${docId}`
+        );
+      } catch {
+        // Logged by handleFirestoreError; surfaced visibly in formError above
+      }
     } finally {
       setSaving(false);
     }
@@ -436,13 +525,20 @@ export function AdminPanel({
   const handleDeleteWatch = async (watchId: string) => {
     if (!user || !isAdmin || !hasCloudWatches) return;
     setSaving(true);
+    setFormError('');
     try {
       await deleteDoc(doc(db, 'watches', watchId));
       setConfirmDeleteId(null);
       await onRefreshData();
       onNotify('Модель удалена из каталога');
     } catch (error) {
-      handleFirestoreError(error, OperationType.DELETE, `watches/${watchId}`);
+      const msg = error instanceof Error ? error.message : String(error);
+      setFormError(`Не удалось удалить модель: ${msg}`);
+      try {
+        handleFirestoreError(error, OperationType.DELETE, `watches/${watchId}`);
+      } catch {
+        // Logged by handleFirestoreError; surfaced visibly in formError above
+      }
     } finally {
       setSaving(false);
     }
@@ -503,11 +599,17 @@ export function AdminPanel({
       setSettingsSaved(true);
       onNotify('Настройки Telegram и доставки сохранены');
     } catch (error) {
-      handleFirestoreError(
-        error,
-        OperationType.WRITE,
-        'storeSettings/public'
-      );
+      const msg = error instanceof Error ? error.message : String(error);
+      setSettingsError(`Не удалось сохранить настройки: ${msg}`);
+      try {
+        handleFirestoreError(
+          error,
+          OperationType.WRITE,
+          'storeSettings/public'
+        );
+      } catch {
+        // Logged by handleFirestoreError; surfaced visibly in settingsError above
+      }
     } finally {
       setSaving(false);
     }
@@ -990,7 +1092,7 @@ export function AdminPanel({
                             }`}
                           >
                             <img
-                              src={preset.url}
+                              src={resolveAssetUrl(preset.url)}
                               alt={preset.label}
                               className="aspect-[4/3] w-full object-cover"
                             />
