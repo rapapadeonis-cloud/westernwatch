@@ -108,6 +108,7 @@ export function formatByn(amount: number): string {
 }
 
 export function resolveAssetUrl(url: string): string {
+  if (!url || typeof url !== 'string') return '';
   if (url.startsWith('/src/assets/')) {
     const base = import.meta.env.BASE_URL.endsWith('/')
       ? import.meta.env.BASE_URL
@@ -120,8 +121,10 @@ export function resolveAssetUrl(url: string): string {
 export function getWatchGallery(watch: Watch): string[] {
   const seen = new Set<string>();
   const result: string[] = [];
-  for (const candidate of [watch.image, ...(watch.galleryImages ?? [])]) {
-    const clean = candidate?.trim();
+  const extras = Array.isArray(watch.galleryImages) ? watch.galleryImages : [];
+  for (const candidate of [watch.image, ...extras]) {
+    if (typeof candidate !== 'string') continue;
+    const clean = candidate.trim();
     if (clean && !seen.has(clean)) {
       seen.add(clean);
       result.push(clean);
