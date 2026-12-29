@@ -219,6 +219,7 @@ export const BINDLEY_TEMPLATE_WATCH: Watch = {
 };
 
 export const DEFAULT_WATCHES: Watch[] = [
+  BINDLEY_TEMPLATE_WATCH,
   {
     id: 'polden-01',
     sku: 'PL-0138',
@@ -233,7 +234,7 @@ export const DEFAULT_WATCHES: Watch[] = [
       'Минималистичные наручные часы Полдень 01 с белым циферблатом и чёрным кожаным ремешком на белом постаменте',
     inStock: true,
     stockNote: 'В наличии',
-    featuredRank: 1,
+    featuredRank: 2,
     defaultStrapMaterial: 'Кожа',
     isPublished: true,
     specs: {
@@ -283,7 +284,7 @@ export const DEFAULT_WATCHES: Watch[] = [
       'Ультратонкие часы Тон 02 Милан с белым циферблатом и серебристым миланским браслетом',
     inStock: true,
     stockNote: 'В наличии',
-    featuredRank: 2,
+    featuredRank: 3,
     defaultStrapMaterial: 'Металл',
     isPublished: true,
     specs: {
@@ -333,7 +334,7 @@ export const DEFAULT_WATCHES: Watch[] = [
       'Часы унисекс Силуэт 03 с серебристо-белым циферблатом и песочно-серым замшевым ремешком',
     inStock: true,
     stockNote: 'В наличии',
-    featuredRank: 3,
+    featuredRank: 4,
     defaultStrapMaterial: 'Кожа',
     isPublished: true,
     specs: {
@@ -383,7 +384,7 @@ export const DEFAULT_WATCHES: Watch[] = [
       'Минималистичный хронограф Хроно 04 с белым циферблатом и графитовым кожаным ремешком',
     inStock: true,
     stockNote: 'Осталось 4 шт.',
-    featuredRank: 4,
+    featuredRank: 5,
     defaultStrapMaterial: 'Кожа',
     isPublished: true,
     specs: {
@@ -433,7 +434,7 @@ export const DEFAULT_WATCHES: Watch[] = [
       'Повседневные часы Контур 05 с белым циферблатом и светло-серым текстильным ремешком',
     inStock: true,
     stockNote: 'В наличии',
-    featuredRank: 5,
+    featuredRank: 6,
     defaultStrapMaterial: 'Текстиль',
     isPublished: true,
     specs: {
@@ -483,7 +484,7 @@ export const DEFAULT_WATCHES: Watch[] = [
       'Классические компактные часы Луч 06 с перламутровым циферблатом и тёмно-серым кожаным ремешком',
     inStock: true,
     stockNote: 'В наличии',
-    featuredRank: 6,
+    featuredRank: 7,
     defaultStrapMaterial: 'Кожа',
     isPublished: true,
     specs: {

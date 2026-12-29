@@ -299,6 +299,9 @@ export function AdminPanel({
             description: item.description,
             image: item.image,
             imageAlt: item.imageAlt,
+            ...(item.galleryImages && item.galleryImages.length > 0
+              ? { galleryImages: item.galleryImages.slice(0, 7) }
+              : {}),
             inStock: item.inStock,
             stockNote: item.stockNote,
             featuredRank: item.featuredRank,
@@ -491,6 +494,9 @@ export function AdminPanel({
                 description: item.description,
                 image: item.image,
                 imageAlt: item.imageAlt,
+                ...(item.galleryImages && item.galleryImages.length > 0
+                  ? { galleryImages: item.galleryImages.slice(0, 7) }
+                  : {}),
                 inStock: item.inStock,
                 stockNote: item.stockNote,
                 featuredRank: item.featuredRank,
@@ -815,7 +821,7 @@ export function AdminPanel({
                       >
                         {saving
                           ? 'Сохраняем…'
-                          : 'Сохранить стартовые 6 моделей в базу'}
+                          : `Сохранить стартовые ${watches.length} моделей в базу`}
                       </button>
                     </div>
                   )}
