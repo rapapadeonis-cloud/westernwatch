@@ -139,6 +139,10 @@ export const STUDIO_IMAGE_PRESETS = [
     url: '/src/assets/images/lanweins_front_silver_1798571079882.jpg',
   },
   {
+    label: 'Lanweins — на руке',
+    url: '/src/assets/images/lanweins_wrist_1798572383902.jpg',
+  },
+  {
     label: 'Lanweins — под углом',
     url: '/src/assets/images/lanweins_angle_silver_1798571079886.jpg',
   },
@@ -155,6 +159,10 @@ export const STUDIO_IMAGE_PRESETS = [
     url: '/src/assets/images/bendian_front_v2_1798569867923.jpg',
   },
   {
+    label: 'Bendian — на руке',
+    url: '/src/assets/images/bendian_wrist_1798572384980.jpg',
+  },
+  {
     label: 'Bendian — профиль',
     url: '/src/assets/images/bendian_side_1798569843775.jpg',
   },
@@ -169,6 +177,10 @@ export const STUDIO_IMAGE_PRESETS = [
   {
     label: 'Bindley — спереди',
     url: '/src/assets/images/bindley_front_1798568097352.jpg',
+  },
+  {
+    label: 'Bindley — на руке',
+    url: '/src/assets/images/bindley_wrist_1798572385319.jpg',
   },
   {
     label: 'Bindley — под углом',
@@ -221,6 +233,7 @@ export const LANWEINS_TEMPLATE_WATCH: Watch = {
   imageAlt:
     'Классические стальные наручные часы Lanweins с серебристым циферблатом, днём недели и датой',
   galleryImages: [
+    '/src/assets/images/lanweins_wrist_1798572383902.jpg',
     '/src/assets/images/lanweins_angle_silver_1798571079886.jpg',
     '/src/assets/images/lanweins_side_1798570875993.jpg',
     '/src/assets/images/lanweins_clasp_1798570876779.jpg',
@@ -263,6 +276,7 @@ export const BENDIAN_TEMPLATE_WATCH: Watch = {
   imageAlt:
     'Двухцветные наручные часы Bendian с тёмным циферблатом, корпусом цвета розового золота и стальным браслетом',
   galleryImages: [
+    '/src/assets/images/bendian_wrist_1798572384980.jpg',
     '/src/assets/images/bendian_side_1798569843775.jpg',
     '/src/assets/images/bendian_clasp_1798569841986.jpg',
     '/src/assets/images/bendian_back_1798569842710.jpg',
@@ -305,6 +319,7 @@ export const BINDLEY_TEMPLATE_WATCH: Watch = {
   imageAlt:
     'Наручные часы Bindley с белым текстурированным циферблатом и миланским браслетом — вид спереди',
   galleryImages: [
+    '/src/assets/images/bindley_wrist_1798572385319.jpg',
     '/src/assets/images/bindley_angle_1798568097674.jpg',
     '/src/assets/images/bindley_side_1798568099154.jpg',
     '/src/assets/images/bindley_back_1798568099648.jpg',

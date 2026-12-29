@@ -847,7 +847,7 @@ export function AdminPanel({
                         className="inline-flex min-h-[40px] items-center gap-1.5 border border-[#141413] bg-white px-3.5 py-2 text-[12px] font-medium text-[#141413] hover:bg-[#f3f3f1] whitespace-nowrap shrink-0"
                       >
                         <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Lanweins (4 фото)</span>
+                        <span>Lanweins (5 фото)</span>
                       </button>
                       <button
                         type="button"
@@ -863,7 +863,7 @@ export function AdminPanel({
                         className="inline-flex min-h-[40px] items-center gap-1.5 border border-[#141413] bg-white px-3.5 py-2 text-[12px] font-medium text-[#141413] hover:bg-[#f3f3f1] whitespace-nowrap shrink-0"
                       >
                         <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Bendian (4 фото)</span>
+                        <span>Bendian (5 фото)</span>
                       </button>
                       <button
                         type="button"
@@ -879,7 +879,7 @@ export function AdminPanel({
                         className="inline-flex min-h-[40px] items-center gap-1.5 border border-[#141413] bg-white px-3.5 py-2 text-[12px] font-medium text-[#141413] hover:bg-[#f3f3f1] whitespace-nowrap shrink-0"
                       >
                         <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Bindley (4 фото)</span>
+                        <span>Bindley (5 фото)</span>
                       </button>
                       <button
                         type="button"
