@@ -135,6 +135,22 @@ export function getWatchGallery(watch: Watch): string[] {
 
 export const STUDIO_IMAGE_PRESETS = [
   {
+    label: 'Lanweins — спереди',
+    url: '/src/assets/images/lanweins_front_silver_1798571079882.jpg',
+  },
+  {
+    label: 'Lanweins — под углом',
+    url: '/src/assets/images/lanweins_angle_silver_1798571079886.jpg',
+  },
+  {
+    label: 'Lanweins — профиль',
+    url: '/src/assets/images/lanweins_side_1798570875993.jpg',
+  },
+  {
+    label: 'Lanweins — застёжка',
+    url: '/src/assets/images/lanweins_clasp_1798570876779.jpg',
+  },
+  {
     label: 'Bendian — спереди',
     url: '/src/assets/images/bendian_front_v2_1798569867923.jpg',
   },
@@ -192,6 +208,48 @@ export const STUDIO_IMAGE_PRESETS = [
   },
 ];
 
+export const LANWEINS_TEMPLATE_WATCH: Watch = {
+  id: 'lanweins-silver',
+  sku: 'LW-0340',
+  name: 'Lanweins Silver',
+  collection: 'Классика',
+  basePriceByn: 360,
+  shortNote: 'Серебристый циферблат · день и дата · стальной браслет · 40 мм',
+  description:
+    'Классические наручные часы Lanweins с переливающимся серебристым циферблатом, окошком дня недели и даты, кристальными метками и светонакопительными точками. Полированный корпус и фигурный стальной браслет оснащены скрытой кнопочной застёжкой.',
+  image: '/src/assets/images/lanweins_front_silver_1798571079882.jpg',
+  imageAlt:
+    'Классические стальные наручные часы Lanweins с серебристым циферблатом, днём недели и датой',
+  galleryImages: [
+    '/src/assets/images/lanweins_angle_silver_1798571079886.jpg',
+    '/src/assets/images/lanweins_side_1798570875993.jpg',
+    '/src/assets/images/lanweins_clasp_1798570876779.jpg',
+  ],
+  inStock: true,
+  stockNote: 'В наличии',
+  featuredRank: 1,
+  defaultStrapMaterial: 'Металл',
+  isPublished: true,
+  specs: {
+    movement: 'Кварцевый механизм',
+    diameterMm: 40,
+    thicknessMm: 8.5,
+    crystal: 'Минеральное стекло',
+    waterResistance: '3 ATM (повседневная защита от брызг)',
+    strapWidthMm: 20,
+    caseMaterial: 'Нержавеющая сталь, полировка',
+  },
+  straps: [
+    {
+      id: 'steel-link',
+      label: 'Полированный стальной браслет',
+      material: 'Металл',
+      swatchHex: '#D0D2D4',
+      priceDelta: 0,
+    },
+  ],
+};
+
 export const BENDIAN_TEMPLATE_WATCH: Watch = {
   id: 'bendian-rose-gold',
   sku: 'BD-0240',
@@ -211,7 +269,7 @@ export const BENDIAN_TEMPLATE_WATCH: Watch = {
   ],
   inStock: true,
   stockNote: 'В наличии',
-  featuredRank: 1,
+  featuredRank: 2,
   defaultStrapMaterial: 'Металл',
   isPublished: true,
   specs: {
@@ -253,7 +311,7 @@ export const BINDLEY_TEMPLATE_WATCH: Watch = {
   ],
   inStock: true,
   stockNote: 'В наличии',
-  featuredRank: 2,
+  featuredRank: 3,
   defaultStrapMaterial: 'Металл',
   isPublished: true,
   specs: {
@@ -277,6 +335,7 @@ export const BINDLEY_TEMPLATE_WATCH: Watch = {
 };
 
 export const DEFAULT_WATCHES: Watch[] = [
+  LANWEINS_TEMPLATE_WATCH,
   BENDIAN_TEMPLATE_WATCH,
   BINDLEY_TEMPLATE_WATCH,
   {
@@ -293,7 +352,7 @@ export const DEFAULT_WATCHES: Watch[] = [
       'Минималистичные наручные часы Полдень 01 с белым циферблатом и чёрным кожаным ремешком на белом постаменте',
     inStock: true,
     stockNote: 'В наличии',
-    featuredRank: 3,
+    featuredRank: 4,
     defaultStrapMaterial: 'Кожа',
     isPublished: true,
     specs: {
@@ -343,7 +402,7 @@ export const DEFAULT_WATCHES: Watch[] = [
       'Ультратонкие часы Тон 02 Милан с белым циферблатом и серебристым миланским браслетом',
     inStock: true,
     stockNote: 'В наличии',
-    featuredRank: 4,
+    featuredRank: 5,
     defaultStrapMaterial: 'Металл',
     isPublished: true,
     specs: {
@@ -393,7 +452,7 @@ export const DEFAULT_WATCHES: Watch[] = [
       'Часы унисекс Силуэт 03 с серебристо-белым циферблатом и песочно-серым замшевым ремешком',
     inStock: true,
     stockNote: 'В наличии',
-    featuredRank: 5,
+    featuredRank: 6,
     defaultStrapMaterial: 'Кожа',
     isPublished: true,
     specs: {
@@ -443,7 +502,7 @@ export const DEFAULT_WATCHES: Watch[] = [
       'Минималистичный хронограф Хроно 04 с белым циферблатом и графитовым кожаным ремешком',
     inStock: true,
     stockNote: 'Осталось 4 шт.',
-    featuredRank: 6,
+    featuredRank: 7,
     defaultStrapMaterial: 'Кожа',
     isPublished: true,
     specs: {
@@ -493,7 +552,7 @@ export const DEFAULT_WATCHES: Watch[] = [
       'Повседневные часы Контур 05 с белым циферблатом и светло-серым текстильным ремешком',
     inStock: true,
     stockNote: 'В наличии',
-    featuredRank: 7,
+    featuredRank: 8,
     defaultStrapMaterial: 'Текстиль',
     isPublished: true,
     specs: {
@@ -543,7 +602,7 @@ export const DEFAULT_WATCHES: Watch[] = [
       'Классические компактные часы Луч 06 с перламутровым циферблатом и тёмно-серым кожаным ремешком',
     inStock: true,
     stockNote: 'В наличии',
-    featuredRank: 8,
+    featuredRank: 9,
     defaultStrapMaterial: 'Кожа',
     isPublished: true,
     specs: {

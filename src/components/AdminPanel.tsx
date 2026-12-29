@@ -24,6 +24,7 @@ import {
   DOC_ID_REGEX,
   HEX_COLOR_REGEX,
   IMAGE_URL_REGEX,
+  LANWEINS_TEMPLATE_WATCH,
   STRAP_MATERIAL_OPTIONS,
   STUDIO_IMAGE_PRESETS,
   StoreSettings,
@@ -832,6 +833,22 @@ export function AdminPanel({
                       Все изменения сразу видны покупателям.
                     </p>
                     <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFormError('');
+                          setEditingForm({
+                            ...watchToForm(LANWEINS_TEMPLATE_WATCH),
+                            id: `lanweins-${Date.now().toString(36)}`,
+                            isEditing: false,
+                            featuredRank: String(watches.length + 1),
+                          });
+                        }}
+                        className="inline-flex min-h-[40px] items-center gap-1.5 border border-[#141413] bg-white px-3.5 py-2 text-[12px] font-medium text-[#141413] hover:bg-[#f3f3f1] whitespace-nowrap shrink-0"
+                      >
+                        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Lanweins (4 фото)</span>
+                      </button>
                       <button
                         type="button"
                         onClick={() => {
