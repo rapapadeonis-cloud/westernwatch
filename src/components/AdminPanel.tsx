@@ -19,6 +19,7 @@ import {
   updateDoc,
 } from 'firebase/firestore';
 import {
+  BENDIAN_TEMPLATE_WATCH,
   BINDLEY_TEMPLATE_WATCH,
   DOC_ID_REGEX,
   HEX_COLOR_REGEX,
@@ -831,6 +832,22 @@ export function AdminPanel({
                       Все изменения сразу видны покупателям.
                     </p>
                     <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFormError('');
+                          setEditingForm({
+                            ...watchToForm(BENDIAN_TEMPLATE_WATCH),
+                            id: `bendian-${Date.now().toString(36)}`,
+                            isEditing: false,
+                            featuredRank: String(watches.length + 1),
+                          });
+                        }}
+                        className="inline-flex min-h-[40px] items-center gap-1.5 border border-[#141413] bg-white px-3.5 py-2 text-[12px] font-medium text-[#141413] hover:bg-[#f3f3f1] whitespace-nowrap shrink-0"
+                      >
+                        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Bendian (4 фото)</span>
+                      </button>
                       <button
                         type="button"
                         onClick={() => {

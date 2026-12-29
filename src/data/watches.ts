@@ -135,6 +135,22 @@ export function getWatchGallery(watch: Watch): string[] {
 
 export const STUDIO_IMAGE_PRESETS = [
   {
+    label: 'Bendian — спереди',
+    url: '/src/assets/images/bendian_front_v2_1798569867923.jpg',
+  },
+  {
+    label: 'Bendian — профиль',
+    url: '/src/assets/images/bendian_side_1798569843775.jpg',
+  },
+  {
+    label: 'Bendian — застёжка',
+    url: '/src/assets/images/bendian_clasp_1798569841986.jpg',
+  },
+  {
+    label: 'Bendian — задняя крышка',
+    url: '/src/assets/images/bendian_back_1798569842710.jpg',
+  },
+  {
     label: 'Bindley — спереди',
     url: '/src/assets/images/bindley_front_1798568097352.jpg',
   },
@@ -176,6 +192,48 @@ export const STUDIO_IMAGE_PRESETS = [
   },
 ];
 
+export const BENDIAN_TEMPLATE_WATCH: Watch = {
+  id: 'bendian-rose-gold',
+  sku: 'BD-0240',
+  name: 'Bendian Two-Tone',
+  collection: 'Хронографы',
+  basePriceByn: 420,
+  shortNote: 'Розовое золото и сталь · дата · индикатор дня и ночи · 40 мм',
+  description:
+    'Эффектные двухцветные часы Bendian в корпусе цвета розового золота на комбинированном стальном браслете с раскладывающейся застёжкой. Тёмный текстурированный циферблат дополнен кристальными метками, римскими цифрами, окошком даты, индикатором дня и ночи и дополнительными шкалами.',
+  image: '/src/assets/images/bendian_front_v2_1798569867923.jpg',
+  imageAlt:
+    'Двухцветные наручные часы Bendian с тёмным циферблатом, корпусом цвета розового золота и стальным браслетом',
+  galleryImages: [
+    '/src/assets/images/bendian_side_1798569843775.jpg',
+    '/src/assets/images/bendian_clasp_1798569841986.jpg',
+    '/src/assets/images/bendian_back_1798569842710.jpg',
+  ],
+  inStock: true,
+  stockNote: 'В наличии',
+  featuredRank: 1,
+  defaultStrapMaterial: 'Металл',
+  isPublished: true,
+  specs: {
+    movement: 'Кварцевый механизм',
+    diameterMm: 40,
+    thicknessMm: 9.0,
+    crystal: 'Минеральное стекло',
+    waterResistance: '3 ATM (повседневная защита от брызг)',
+    strapWidthMm: 20,
+    caseMaterial: 'Сталь, покрытие цвета розового золота',
+  },
+  straps: [
+    {
+      id: 'two-tone-steel',
+      label: 'Сталь и розовое золото, раскладная застёжка',
+      material: 'Металл',
+      swatchHex: '#D1A084',
+      priceDelta: 0,
+    },
+  ],
+};
+
 export const BINDLEY_TEMPLATE_WATCH: Watch = {
   id: 'bindley-moonphase',
   sku: 'BN-0140',
@@ -195,7 +253,7 @@ export const BINDLEY_TEMPLATE_WATCH: Watch = {
   ],
   inStock: true,
   stockNote: 'В наличии',
-  featuredRank: 1,
+  featuredRank: 2,
   defaultStrapMaterial: 'Металл',
   isPublished: true,
   specs: {
@@ -219,6 +277,7 @@ export const BINDLEY_TEMPLATE_WATCH: Watch = {
 };
 
 export const DEFAULT_WATCHES: Watch[] = [
+  BENDIAN_TEMPLATE_WATCH,
   BINDLEY_TEMPLATE_WATCH,
   {
     id: 'polden-01',
@@ -234,7 +293,7 @@ export const DEFAULT_WATCHES: Watch[] = [
       'Минималистичные наручные часы Полдень 01 с белым циферблатом и чёрным кожаным ремешком на белом постаменте',
     inStock: true,
     stockNote: 'В наличии',
-    featuredRank: 2,
+    featuredRank: 3,
     defaultStrapMaterial: 'Кожа',
     isPublished: true,
     specs: {
@@ -284,7 +343,7 @@ export const DEFAULT_WATCHES: Watch[] = [
       'Ультратонкие часы Тон 02 Милан с белым циферблатом и серебристым миланским браслетом',
     inStock: true,
     stockNote: 'В наличии',
-    featuredRank: 3,
+    featuredRank: 4,
     defaultStrapMaterial: 'Металл',
     isPublished: true,
     specs: {
@@ -334,7 +393,7 @@ export const DEFAULT_WATCHES: Watch[] = [
       'Часы унисекс Силуэт 03 с серебристо-белым циферблатом и песочно-серым замшевым ремешком',
     inStock: true,
     stockNote: 'В наличии',
-    featuredRank: 4,
+    featuredRank: 5,
     defaultStrapMaterial: 'Кожа',
     isPublished: true,
     specs: {
@@ -384,7 +443,7 @@ export const DEFAULT_WATCHES: Watch[] = [
       'Минималистичный хронограф Хроно 04 с белым циферблатом и графитовым кожаным ремешком',
     inStock: true,
     stockNote: 'Осталось 4 шт.',
-    featuredRank: 5,
+    featuredRank: 6,
     defaultStrapMaterial: 'Кожа',
     isPublished: true,
     specs: {
@@ -434,7 +493,7 @@ export const DEFAULT_WATCHES: Watch[] = [
       'Повседневные часы Контур 05 с белым циферблатом и светло-серым текстильным ремешком',
     inStock: true,
     stockNote: 'В наличии',
-    featuredRank: 6,
+    featuredRank: 7,
     defaultStrapMaterial: 'Текстиль',
     isPublished: true,
     specs: {
@@ -484,7 +543,7 @@ export const DEFAULT_WATCHES: Watch[] = [
       'Классические компактные часы Луч 06 с перламутровым циферблатом и тёмно-серым кожаным ремешком',
     inStock: true,
     stockNote: 'В наличии',
-    featuredRank: 7,
+    featuredRank: 8,
     defaultStrapMaterial: 'Кожа',
     isPublished: true,
     specs: {
