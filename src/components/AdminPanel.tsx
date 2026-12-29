@@ -107,7 +107,7 @@ function createEmptyWatchForm(nextRank: number): WatchFormState {
     name: '',
     collection: 'Классика',
     basePriceByn: '450',
-    shortNote: 'Матовый белый циферблат · 38 мм',
+    shortNote: 'Серебристый циферблат · стальной браслет · 40 мм',
     description: '',
     image: STUDIO_IMAGE_PRESETS[0].url,
     imageAlt: '',
@@ -115,15 +115,15 @@ function createEmptyWatchForm(nextRank: number): WatchFormState {
     inStock: true,
     stockNote: 'В наличии',
     featuredRank: String(nextRank),
-    defaultStrapMaterial: 'Кожа',
+    defaultStrapMaterial: 'Металл',
     isPublished: true,
-    movement: 'Японский кварц Miyota',
-    diameterMm: '38',
-    thicknessMm: '7',
-    crystal: 'Сапфировое, антиблик',
-    waterResistance: '5 ATM',
+    movement: 'Кварцевый механизм',
+    diameterMm: '40',
+    thicknessMm: '8.5',
+    crystal: 'Минеральное стекло',
+    waterResistance: '3 ATM',
     strapWidthMm: '20',
-    caseMaterial: 'Сталь 316L',
+    caseMaterial: 'Нержавеющая сталь',
     straps: [
       {
         id: 'strap-1',
@@ -412,16 +412,16 @@ export function AdminPanel({
       }));
 
     const specs = {
-      movement: (editingForm.movement.trim() || 'Кварцевый').slice(0, 100),
+      movement: (editingForm.movement.trim() || 'Кварцевый механизм').slice(0, 100),
       diameterMm,
       thicknessMm,
-      crystal: (editingForm.crystal.trim() || 'Сапфировое').slice(0, 100),
-      waterResistance: (editingForm.waterResistance.trim() || '5 ATM').slice(
+      crystal: (editingForm.crystal.trim() || 'Минеральное стекло').slice(0, 100),
+      waterResistance: (editingForm.waterResistance.trim() || '3 ATM').slice(
         0,
         100
       ),
       strapWidthMm,
-      caseMaterial: (editingForm.caseMaterial.trim() || 'Сталь 316L').slice(
+      caseMaterial: (editingForm.caseMaterial.trim() || 'Нержавеющая сталь').slice(
         0,
         100
       ),
