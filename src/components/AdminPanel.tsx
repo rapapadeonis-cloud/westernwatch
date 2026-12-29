@@ -19,6 +19,7 @@ import {
   updateDoc,
 } from 'firebase/firestore';
 import {
+  BINDLEY_TEMPLATE_WATCH,
   DOC_ID_REGEX,
   HEX_COLOR_REGEX,
   IMAGE_URL_REGEX,
@@ -70,6 +71,7 @@ interface WatchFormState {
   description: string;
   image: string;
   imageAlt: string;
+  galleryImages: string[];
   inStock: boolean;
   stockNote: string;
   featuredRank: string;
@@ -107,6 +109,7 @@ function createEmptyWatchForm(nextRank: number): WatchFormState {
     description: '',
     image: STUDIO_IMAGE_PRESETS[0].url,
     imageAlt: '',
+    galleryImages: [],
     inStock: true,
     stockNote: 'В наличии',
     featuredRank: String(nextRank),
@@ -143,6 +146,7 @@ function watchToForm(watch: Watch): WatchFormState {
     description: watch.description,
     image: watch.image,
     imageAlt: watch.imageAlt,
+    galleryImages: [...(watch.galleryImages ?? [])],
     inStock: watch.inStock,
     stockNote: watch.stockNote,
     featuredRank: String(watch.featuredRank),
@@ -418,6 +422,19 @@ export function AdminPanel({
       ),
     };
 
+    const sanitizedGallery = editingForm.galleryImages
+      .map((url) => url.trim().slice(0, 500))
+      .filter((url) => url.length > 0 && url !== image);
+
+    for (const url of sanitizedGallery) {
+      if (!IMAGE_URL_REGEX.test(url)) {
+        setFormError(
+          'Каждая ссылка в галерее должна начинаться с https:// или /.'
+        );
+        return;
+      }
+    }
+
     const payloadBase = {
       sku,
       name,
@@ -427,6 +444,7 @@ export function AdminPanel({
       description,
       image,
       imageAlt,
+      galleryImages: Array.from(new Set(sanitizedGallery)).slice(0, 7),
       inStock: editingForm.inStock,
       stockNote,
       featuredRank,
@@ -802,23 +820,41 @@ export function AdminPanel({
                     </div>
                   )}
 
-                  <div className="flex items-center justify-between gap-4 pb-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3 pb-4">
                     <p className="text-[13px] text-[#6b6b68]">
                       Все изменения сразу видны покупателям.
                     </p>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setFormError('');
-                        setEditingForm(
-                          createEmptyWatchForm(watches.length + 1)
-                        );
-                      }}
-                      className="inline-flex min-h-[40px] items-center gap-2 bg-[#141413] px-4 py-2 text-[13px] font-medium text-white hover:bg-[#2b2b29] whitespace-nowrap shrink-0"
-                    >
-                      <Plus className="h-4 w-4" aria-hidden="true" />
-                      <span>Добавить часы</span>
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFormError('');
+                          setEditingForm({
+                            ...watchToForm(BINDLEY_TEMPLATE_WATCH),
+                            id: `bindley-${Date.now().toString(36)}`,
+                            isEditing: false,
+                            featuredRank: String(watches.length + 1),
+                          });
+                        }}
+                        className="inline-flex min-h-[40px] items-center gap-1.5 border border-[#141413] bg-white px-3.5 py-2 text-[12px] font-medium text-[#141413] hover:bg-[#f3f3f1] whitespace-nowrap shrink-0"
+                      >
+                        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Bindley (4 фото)</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFormError('');
+                          setEditingForm(
+                            createEmptyWatchForm(watches.length + 1)
+                          );
+                        }}
+                        className="inline-flex min-h-[40px] items-center gap-2 bg-[#141413] px-4 py-2 text-[13px] font-medium text-white hover:bg-[#2b2b29] whitespace-nowrap shrink-0"
+                      >
+                        <Plus className="h-4 w-4" aria-hidden="true" />
+                        <span>Добавить часы</span>
+                      </button>
+                    </div>
                   </div>
 
                   <ul className="divide-y divide-[#e5e5e2] border-t border-[#e5e5e2]">
@@ -1068,26 +1104,49 @@ export function AdminPanel({
                         />
                       </div>
                     </div>
-                    <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
+                    <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
                       {STUDIO_IMAGE_PRESETS.map((preset) => {
-                        const selected = editingForm.image === preset.url;
+                        const isMain = editingForm.image === preset.url;
+                        const inGallery = editingForm.galleryImages.includes(
+                          preset.url
+                        );
                         return (
                           <button
                             key={preset.url}
                             type="button"
-                            onClick={() =>
-                              setEditingForm({
-                                ...editingForm,
-                                image: preset.url,
-                                imageAlt:
-                                  editingForm.imageAlt ||
-                                  `Наручные часы — ${preset.label}`,
-                              })
-                            }
-                            title={preset.label}
-                            className={`overflow-hidden border p-0.5 transition-colors ${
-                              selected
+                            onClick={() => {
+                              if (!editingForm.image.trim()) {
+                                setEditingForm({
+                                  ...editingForm,
+                                  image: preset.url,
+                                  imageAlt:
+                                    editingForm.imageAlt ||
+                                    `Наручные часы — ${preset.label}`,
+                                });
+                              } else if (!isMain && !inGallery && editingForm.galleryImages.length < 7) {
+                                setEditingForm({
+                                  ...editingForm,
+                                  galleryImages: [
+                                    ...editingForm.galleryImages,
+                                    preset.url,
+                                  ],
+                                });
+                              } else {
+                                setEditingForm({
+                                  ...editingForm,
+                                  image: preset.url,
+                                  galleryImages: editingForm.galleryImages.filter(
+                                    (u) => u !== preset.url
+                                  ),
+                                });
+                              }
+                            }}
+                            title={`${preset.label} (нажмите, чтобы добавить в галерею или сделать главным)`}
+                            className={`relative overflow-hidden border p-0.5 transition-colors ${
+                              isMain
                                 ? 'border-[#141413]'
+                                : inGallery
+                                ? 'border-[#4a4d52]'
                                 : 'border-[#e5e5e2] hover:border-[#6b6b68]'
                             }`}
                           >
@@ -1096,9 +1155,119 @@ export function AdminPanel({
                               alt={preset.label}
                               className="aspect-[4/3] w-full object-cover"
                             />
+                            {(isMain || inGallery) && (
+                              <span className="mt-0.5 block bg-[#f3f3f1] px-1 py-0.5 text-center text-[10px] text-[#141413] truncate">
+                                {isMain ? 'Главное' : 'В галерее'}
+                              </span>
+                            )}
                           </button>
                         );
                       })}
+                    </div>
+
+                    {/* Additional gallery photos */}
+                    <div className="mt-5 border-t border-[#efefe9] pt-4">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-[12px] font-medium text-[#141413]">
+                          Дополнительные фото ({editingForm.galleryImages.length}
+                          /7)
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (editingForm.galleryImages.length >= 7) return;
+                            setEditingForm({
+                              ...editingForm,
+                              galleryImages: [...editingForm.galleryImages, ''],
+                            });
+                          }}
+                          disabled={editingForm.galleryImages.length >= 7}
+                          className="inline-flex items-center gap-1 text-[12px] font-medium text-[#141413] hover:underline disabled:opacity-40"
+                        >
+                          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Добавить фото</span>
+                        </button>
+                      </div>
+
+                      {editingForm.galleryImages.length === 0 ? (
+                        <p className="mt-1.5 text-[12px] text-[#6b6b68]">
+                          Нажмите на любой студийный снимок выше или «Добавить
+                          фото», чтобы вставить дополнительные ссылки (например,
+                          профиль, угол и заднюю крышку).
+                        </p>
+                      ) : (
+                        <div className="mt-3 space-y-2">
+                          {editingForm.galleryImages.map((photoUrl, idx) => (
+                            <div
+                              key={idx}
+                              className="flex items-center gap-2"
+                            >
+                              <div className="h-10 w-14 shrink-0 bg-[#f3f3f1]">
+                                {photoUrl.trim() && (
+                                  <WatchImage
+                                    src={photoUrl}
+                                    alt={`Фото галереи ${idx + 1}`}
+                                    title={`${idx + 1}`}
+                                    className="h-full w-full"
+                                  />
+                                )}
+                              </div>
+                              <input
+                                type="text"
+                                value={photoUrl}
+                                onChange={(e) => {
+                                  const next = [...editingForm.galleryImages];
+                                  next[idx] = e.target.value;
+                                  setEditingForm({
+                                    ...editingForm,
+                                    galleryImages: next,
+                                  });
+                                }}
+                                placeholder="https://example.com/watch-side.jpg"
+                                className="h-9 flex-1 border border-[#e5e5e2] px-2.5 text-[12px] focus:border-[#141413] focus:outline-none"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const chosen = photoUrl.trim();
+                                  if (!chosen) return;
+                                  const rest = editingForm.galleryImages.filter(
+                                    (_, i) => i !== idx
+                                  );
+                                  const prevMain = editingForm.image.trim();
+                                  setEditingForm({
+                                    ...editingForm,
+                                    image: chosen,
+                                    galleryImages:
+                                      prevMain && prevMain !== chosen
+                                        ? [prevMain, ...rest].slice(0, 7)
+                                        : rest,
+                                  });
+                                }}
+                                className="h-9 border border-[#e5e5e2] px-2.5 text-[11px] text-[#4a4d52] hover:border-[#141413] hover:text-[#141413] whitespace-nowrap"
+                              >
+                                Главным
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setEditingForm({
+                                    ...editingForm,
+                                    galleryImages:
+                                      editingForm.galleryImages.filter(
+                                        (_, i) => i !== idx
+                                      ),
+                                  })
+                                }
+                                aria-label="Удалить фото из галереи"
+                                className="flex h-9 w-9 shrink-0 items-center justify-center text-[#6b6b68] hover:text-[#7a2323]"
+                              >
+                                <X className="h-4 w-4" />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   </div>
 

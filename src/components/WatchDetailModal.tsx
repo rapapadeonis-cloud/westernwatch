@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Check, Send, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Send, X } from 'lucide-react';
 import {
   StoreSettings,
   Watch,
   buildTelegramUrl,
   buildWatchInquiryMessage,
   formatByn,
+  getWatchGallery,
+  resolveAssetUrl,
 } from '../data/watches';
 import { WatchImage } from './WatchImage';
 
@@ -23,18 +25,29 @@ export function WatchDetailModal({
   onTelegramUnconfigured,
 }: WatchDetailModalProps) {
   const [selectedStrapId, setSelectedStrapId] = useState<string>('');
+  const [activePhotoIndex, setActivePhotoIndex] = useState(0);
 
   useEffect(() => {
     if (watch) {
       setSelectedStrapId(watch.straps[0]?.id ?? '');
+      setActivePhotoIndex(0);
     }
   }, [watch]);
+
+  const photos = watch ? getWatchGallery(watch) : [];
+  const safeIndex = photos.length > 0 ? activePhotoIndex % photos.length : 0;
 
   useEffect(() => {
     if (!watch) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         onClose();
+      } else if (event.key === 'ArrowRight' && photos.length > 1) {
+        setActivePhotoIndex((prev) => (prev + 1) % photos.length);
+      } else if (event.key === 'ArrowLeft' && photos.length > 1) {
+        setActivePhotoIndex(
+          (prev) => (prev - 1 + photos.length) % photos.length
+        );
       }
     };
     document.body.style.overflow = 'hidden';
@@ -43,7 +56,7 @@ export function WatchDetailModal({
       document.body.style.overflow = '';
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [watch, onClose]);
+  }, [watch, onClose, photos.length]);
 
   if (!watch) return null;
 
@@ -57,6 +70,15 @@ export function WatchDetailModal({
     settings.telegramUsername,
     telegramMessage
   );
+  const currentPhoto = photos[safeIndex] ?? watch.image;
+
+  const showPrevPhoto = () => {
+    setActivePhotoIndex((prev) => (prev - 1 + photos.length) % photos.length);
+  };
+
+  const showNextPhoto = () => {
+    setActivePhotoIndex((prev) => (prev + 1) % photos.length);
+  };
 
   const specRows = [
     { label: 'Механизм', value: watch.specs.movement },
@@ -77,26 +99,86 @@ export function WatchDetailModal({
       onClick={onClose}
     >
       <div
-        className="relative flex max-h-[94vh] w-full max-w-[960px] flex-col overflow-hidden bg-white md:grid md:grid-cols-2"
+        className="relative flex max-h-[94vh] w-full max-w-[980px] flex-col overflow-hidden bg-white md:grid md:grid-cols-2"
         onClick={(event) => event.stopPropagation()}
       >
         <button
           type="button"
           onClick={onClose}
           aria-label="Закрыть карточку модели"
-          className="absolute right-4 top-4 z-10 flex h-10 w-10 items-center justify-center bg-white/90 text-[#141413] transition-colors hover:bg-[#f3f3f1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141413]"
+          className="absolute right-4 top-4 z-20 flex h-10 w-10 items-center justify-center bg-white/90 text-[#141413] transition-colors hover:bg-[#f3f3f1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141413]"
         >
           <X className="h-5 w-5 stroke-[1.5]" />
         </button>
 
-        <div className="bg-[#f3f3f1] md:min-h-[540px]">
-          <WatchImage
-            src={watch.image}
-            alt={watch.imageAlt}
-            title={watch.name}
-            priority
-            className="h-64 w-full sm:h-80 md:h-full"
-          />
+        {/* Gallery Column */}
+        <div className="flex flex-col bg-[#f3f3f1]">
+          <div className="relative flex-1 min-h-[260px] sm:min-h-[340px] md:min-h-[440px]">
+            <WatchImage
+              key={currentPhoto}
+              src={currentPhoto}
+              alt={`${watch.imageAlt} — фото ${safeIndex + 1} из ${photos.length}`}
+              title={watch.name}
+              priority
+              className="aspect-[4/3] h-full w-full md:aspect-auto"
+            />
+
+            {photos.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={showPrevPhoto}
+                  aria-label="Предыдущее фото"
+                  className="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center bg-white/85 text-[#141413] transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141413]"
+                >
+                  <ChevronLeft className="h-5 w-5 stroke-[1.5]" />
+                </button>
+                <button
+                  type="button"
+                  onClick={showNextPhoto}
+                  aria-label="Следующее фото"
+                  className="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center bg-white/85 text-[#141413] transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141413]"
+                >
+                  <ChevronRight className="h-5 w-5 stroke-[1.5]" />
+                </button>
+                <span className="absolute bottom-3 right-3 bg-white/90 px-2.5 py-1 text-[12px] font-medium tabular-nums text-[#141413]">
+                  {safeIndex + 1} / {photos.length}
+                </span>
+              </>
+            )}
+          </div>
+
+          {photos.length > 1 && (
+            <div
+              className="flex gap-2 overflow-x-auto border-t border-[#e5e5e2] bg-white px-4 py-3"
+              aria-label="Миниатюры фотографий"
+            >
+              {photos.map((photoUrl, idx) => {
+                const isActive = idx === safeIndex;
+                return (
+                  <button
+                    key={`${photoUrl}-${idx}`}
+                    type="button"
+                    onClick={() => setActivePhotoIndex(idx)}
+                    aria-label={`Показать фото ${idx + 1}`}
+                    aria-current={isActive ? 'true' : undefined}
+                    className={`h-14 w-[72px] shrink-0 overflow-hidden border p-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141413] ${
+                      isActive
+                        ? 'border-[#141413]'
+                        : 'border-[#e5e5e2] opacity-75 hover:opacity-100 hover:border-[#6b6b68]'
+                    }`}
+                  >
+                    <img
+                      src={resolveAssetUrl(photoUrl)}
+                      alt={`${watch.name} — миниатюра ${idx + 1}`}
+                      referrerPolicy="no-referrer"
+                      className="h-full w-full object-cover"
+                    />
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         <div className="flex flex-1 flex-col overflow-y-auto p-6 sm:p-8">

@@ -104,6 +104,7 @@ service cloud.firestore {
           'description',
           'image',
           'imageAlt',
+          'galleryImages',
           'inStock',
           'stockNote',
           'featuredRank',
@@ -121,8 +122,18 @@ service cloud.firestore {
         && data.basePriceByn is number && data.basePriceByn >= 1 && data.basePriceByn <= 100000
         && data.shortNote is string && data.shortNote.size() >= 1 && data.shortNote.size() <= 120
         && data.description is string && data.description.size() >= 1 && data.description.size() <= 1500
-        && data.image is string && data.image.size() >= 1 && data.image.size() <= 500 && data.image.matches('^(https://|/)')
+        && data.image is string && data.image.size() >= 1 && data.image.size() <= 500 && data.image.matches('^(https://|/).+$')
         && data.imageAlt is string && data.imageAlt.size() >= 1 && data.imageAlt.size() <= 200
+        && (!('galleryImages' in data) || (
+          data.galleryImages is list
+          && data.galleryImages.size() <= 8
+          && (data.galleryImages.size() == 0 || (
+            data.galleryImages[0] is string
+            && data.galleryImages[0].size() >= 1
+            && data.galleryImages[0].size() <= 500
+            && data.galleryImages[0].matches('^(https://|/).+$')
+          ))
+        ))
         && data.inStock is bool
         && data.stockNote is string && data.stockNote.size() <= 60
         && data.featuredRank is number && data.featuredRank >= 0 && data.featuredRank <= 10000
@@ -195,6 +206,7 @@ service cloud.firestore {
           'description',
           'image',
           'imageAlt',
+          'galleryImages',
           'inStock',
           'stockNote',
           'featuredRank',

@@ -32,6 +32,7 @@ import {
   buildTelegramUrl,
   buildWatchInquiryMessage,
   formatByn,
+  getWatchGallery,
 } from './data/watches';
 import {
   ADMIN_EMAIL,
@@ -554,6 +555,7 @@ export default function App() {
                     settings.telegramUsername,
                     buildWatchInquiryMessage(watch)
                   );
+                  const photoCount = getWatchGallery(watch).length;
                   return (
                     <article
                       key={watch.id}
@@ -574,7 +576,7 @@ export default function App() {
                       </button>
 
                       <div className="mt-4 flex flex-1 flex-col">
-                        <div className="flex items-center gap-2 text-[12px] text-[#6b6b68]">
+                        <div className="flex flex-wrap items-center gap-2 text-[12px] text-[#6b6b68]">
                           <span>{watch.collection}</span>
                           <span aria-hidden="true">·</span>
                           <span className="tabular-nums">
@@ -582,6 +584,14 @@ export default function App() {
                           </span>
                           <span aria-hidden="true">·</span>
                           <span>{watch.defaultStrapMaterial}</span>
+                          {photoCount > 1 && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="tabular-nums">
+                                {photoCount} фото
+                              </span>
+                            </>
+                          )}
                         </div>
 
                         <div className="mt-1.5 flex items-baseline justify-between gap-4">

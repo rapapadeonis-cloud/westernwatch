@@ -31,6 +31,7 @@ export interface Watch {
   description: string;
   image: string;
   imageAlt: string;
+  galleryImages?: string[];
   inStock: boolean;
   stockNote: string;
   featuredRank: number;
@@ -63,7 +64,7 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
 };
 
 export const TELEGRAM_USERNAME_REGEX = /^[a-zA-Z0-9_]*$/;
-export const IMAGE_URL_REGEX = /^(https:\/\/|\/)/;
+export const IMAGE_URL_REGEX = /^(https:\/\/|\/).+$/;
 export const DOC_ID_REGEX = /^[a-zA-Z0-9_\-]+$/;
 export const HEX_COLOR_REGEX = /^#[0-9a-fA-F]{6}$/;
 
@@ -116,7 +117,36 @@ export function resolveAssetUrl(url: string): string {
   return url;
 }
 
+export function getWatchGallery(watch: Watch): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const candidate of [watch.image, ...(watch.galleryImages ?? [])]) {
+    const clean = candidate?.trim();
+    if (clean && !seen.has(clean)) {
+      seen.add(clean);
+      result.push(clean);
+    }
+  }
+  return result.slice(0, 8);
+}
+
 export const STUDIO_IMAGE_PRESETS = [
+  {
+    label: 'Bindley — спереди',
+    url: '/src/assets/images/bindley_front_1798568097352.jpg',
+  },
+  {
+    label: 'Bindley — под углом',
+    url: '/src/assets/images/bindley_angle_1798568097674.jpg',
+  },
+  {
+    label: 'Bindley — профиль',
+    url: '/src/assets/images/bindley_side_1798568099154.jpg',
+  },
+  {
+    label: 'Bindley — задняя крышка',
+    url: '/src/assets/images/bindley_back_1798568099648.jpg',
+  },
   {
     label: 'Классика, чёрная кожа',
     url: '/src/assets/images/watch_pol_01_1798482368740.jpg',
@@ -142,6 +172,48 @@ export const STUDIO_IMAGE_PRESETS = [
     url: '/src/assets/images/watch_pol_06_1798482371535.jpg',
   },
 ];
+
+export const BINDLEY_TEMPLATE_WATCH: Watch = {
+  id: 'bindley-moonphase',
+  sku: 'BN-0140',
+  name: 'Bindley Moonphase',
+  collection: 'Классика',
+  basePriceByn: 390,
+  shortNote: 'Римские цифры · индикатор дня и ночи · 40 мм',
+  description:
+    'Классические наручные часы Bindley с текстурированным светлым циферблатом, римскими цифрами, окошком даты, индикатором дня и ночи и стальным миланским браслетом. Задняя крышка из нержавеющей стали, водозащита 30M.',
+  image: '/src/assets/images/bindley_front_1798568097352.jpg',
+  imageAlt:
+    'Наручные часы Bindley с белым текстурированным циферблатом и миланским браслетом — вид спереди',
+  galleryImages: [
+    '/src/assets/images/bindley_angle_1798568097674.jpg',
+    '/src/assets/images/bindley_side_1798568099154.jpg',
+    '/src/assets/images/bindley_back_1798568099648.jpg',
+  ],
+  inStock: true,
+  stockNote: 'В наличии',
+  featuredRank: 1,
+  defaultStrapMaterial: 'Металл',
+  isPublished: true,
+  specs: {
+    movement: 'Кварцевый механизм',
+    diameterMm: 40,
+    thicknessMm: 8.5,
+    crystal: 'Минеральное стекло',
+    waterResistance: '30M (3 ATM, защита от брызг)',
+    strapWidthMm: 20,
+    caseMaterial: 'Сталь, задняя крышка Stainless Steel',
+  },
+  straps: [
+    {
+      id: 'milan-steel',
+      label: 'Серебристый миланский браслет',
+      material: 'Металл',
+      swatchHex: '#C9CBCD',
+      priceDelta: 0,
+    },
+  ],
+};
 
 export const DEFAULT_WATCHES: Watch[] = [
   {

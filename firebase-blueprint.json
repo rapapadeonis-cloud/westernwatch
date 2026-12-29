@@ -42,7 +42,7 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 500,
-          "pattern": "^(https://|/)",
+          "pattern": "^(https://|/).+$",
           "description": "Safe HTTPS or local root-relative asset URL for the watch photograph."
         },
         "imageAlt": {
@@ -50,6 +50,10 @@
           "minLength": 1,
           "maxLength": 200,
           "description": "Accessible Russian alt text for the product photograph."
+        },
+        "galleryImages": {
+          "type": "array",
+          "description": "Optional bounded list (up to 8) of additional safe HTTPS or local root-relative image URLs for the product gallery."
         },
         "inStock": {
           "type": "boolean",
