@@ -459,10 +459,10 @@ export default function App() {
                   aria-hidden="true"
                   className="inline-block h-px w-7 bg-[#b89862]"
                 />
-                <span>{settings.city} · Новогодняя подборка</span>
+                <span>{settings.city} · Зимняя подборка</span>
               </div>
               <h1 className="mt-4 font-display text-[clamp(2.65rem,4.8vw,4.25rem)] font-normal leading-[1.06] tracking-[-0.01em] text-[#141413]">
-                Классика в подарок к Новому году
+                Классика для нового года
               </h1>
               <p className="mt-6 max-w-md text-[15px] leading-[1.65] text-[#4a4d52]">
                 Наручные часы на стальных, миланских и двухцветных браслетах:
@@ -965,7 +965,7 @@ export default function App() {
             белорусских рублях (BYN).
           </span>
           <span className="text-[#1b342b]">
-            С Новым годом и тёплых праздников
+            С наступившим 2027 годом и тёплых праздников
           </span>
         </div>
       </footer>

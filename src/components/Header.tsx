@@ -33,11 +33,11 @@ export function Header({
   return (
     <header className="sticky top-0 z-40 border-b border-[#dde4e1] bg-white/95 backdrop-blur-sm">
       <div className="border-b border-[#b89862]/30 bg-[#1b342b] px-4 py-1.5 text-center text-[12px] tracking-[0.02em] text-[#f5f0e6]">
-        <span>Новогодняя подборка</span>
+        <span>Зимняя подборка</span>
         <span aria-hidden="true" className="mx-2 text-[#b89862]">
           ·
         </span>
-        <span>Часы в подарок с примеркой в г. {city}</span>
+        <span>Примерка и доставка в г. {city}</span>
       </div>
 
       <div className="mx-auto flex h-16 max-w-[1240px] items-center justify-between gap-8 px-5 sm:px-8">
