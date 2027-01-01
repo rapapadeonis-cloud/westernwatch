@@ -6,6 +6,7 @@ import {
   buildTelegramUrl,
   buildWatchInquiryMessage,
   formatByn,
+  getWatchCategory,
   getWatchGallery,
   resolveAssetUrl,
 } from '../data/watches';
@@ -183,7 +184,7 @@ export function WatchDetailModal({
 
         <div className="flex flex-1 flex-col overflow-y-auto p-6 sm:p-8">
           <div className="flex items-center gap-2 text-[12px] text-[#6b6b68]">
-            <span>{watch.collection}</span>
+            <span>{getWatchCategory(watch)}</span>
             <span aria-hidden="true">·</span>
             <span className="tabular-nums">Артикул {watch.sku}</span>
             {watch.stockNote && (

@@ -118,7 +118,7 @@ service cloud.firestore {
         ])
         && data.sku is string && data.sku.size() >= 1 && data.sku.size() <= 40
         && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
-        && data.collection in ['Классика', 'Ультратонкие', 'Хронографы', 'Унисекс']
+        && data.collection in ['Мужские', 'Женские', 'Унисекс', 'Классика', 'Ультратонкие', 'Хронографы']
         && data.basePriceByn is number && data.basePriceByn >= 1 && data.basePriceByn <= 100000
         && data.shortNote is string && data.shortNote.size() >= 1 && data.shortNote.size() <= 120
         && data.description is string && data.description.size() >= 1 && data.description.size() <= 1500

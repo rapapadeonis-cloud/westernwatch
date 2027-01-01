@@ -33,9 +33,10 @@ import {
   TELEGRAM_USERNAME_REGEX,
   WATCH_COLLECTION_OPTIONS,
   Watch,
-  WatchCollection,
+  WatchCategory,
   buildTelegramUrl,
   formatByn,
+  getWatchCategory,
   normalizeTelegramUsername,
   resolveAssetUrl,
 } from '../data/watches';
@@ -67,7 +68,7 @@ interface WatchFormState {
   isEditing: boolean;
   sku: string;
   name: string;
-  collection: WatchCollection;
+  collection: WatchCategory;
   basePriceByn: string;
   shortNote: string;
   description: string;
@@ -105,7 +106,7 @@ function createEmptyWatchForm(nextRank: number): WatchFormState {
     isEditing: false,
     sku: `PL-${Math.floor(1000 + Math.random() * 8999)}`,
     name: '',
-    collection: 'Классика',
+    collection: 'Мужские',
     basePriceByn: '450',
     shortNote: 'Серебристый циферблат · стальной браслет · 40 мм',
     description: '',
@@ -142,7 +143,7 @@ function watchToForm(watch: Watch): WatchFormState {
     isEditing: true,
     sku: watch.sku,
     name: watch.name,
-    collection: watch.collection,
+    collection: getWatchCategory(watch),
     basePriceByn: String(watch.basePriceByn),
     shortNote: watch.shortNote,
     description: watch.description,
@@ -913,7 +914,7 @@ export function AdminPanel({
                             {item.name}
                           </p>
                           <p className="mt-0.5 text-[12px] text-[#6b6b68]">
-                            {item.collection} ·{' '}
+                            {getWatchCategory(item)} ·{' '}
                             <span className="tabular-nums">{item.sku}</span> ·{' '}
                             <span className="tabular-nums text-[#141413]">
                               {formatByn(item.basePriceByn)}
@@ -1028,14 +1029,14 @@ export function AdminPanel({
                     </div>
                     <div>
                       <label className="block text-[12px] font-medium text-[#141413]">
-                        Коллекция
+                        Категория
                       </label>
                       <select
                         value={editingForm.collection}
                         onChange={(e) =>
                           setEditingForm({
                             ...editingForm,
-                            collection: e.target.value as WatchCollection,
+                            collection: e.target.value as WatchCategory,
                           })
                         }
                         className="mt-1.5 h-10 w-full border border-[#e5e5e2] bg-white px-3 text-[13px] focus:border-[#141413] focus:outline-none"

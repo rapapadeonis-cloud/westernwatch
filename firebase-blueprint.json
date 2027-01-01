@@ -19,8 +19,8 @@
         },
         "collection": {
           "type": "string",
-          "enum": ["Классика", "Ультратонкие", "Хронографы", "Унисекс"],
-          "description": "Storefront collection category."
+          "enum": ["Мужские", "Женские", "Унисекс", "Классика", "Ультратонкие", "Хронографы"],
+          "description": "Storefront watch category (Мужские, Женские, Унисекс; legacy collection names kept for compatibility)."
         },
         "basePriceByn": {
           "type": "number",

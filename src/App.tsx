@@ -28,10 +28,11 @@ import {
   StoreSettings,
   StrapMaterial,
   Watch,
-  WatchCollection,
+  WatchCategory,
   buildTelegramUrl,
   buildWatchInquiryMessage,
   formatByn,
+  getWatchCategory,
   getWatchGallery,
 } from './data/watches';
 import {
@@ -103,7 +104,7 @@ export default function App() {
   const [initialCache] = useState<StoreCache | null>(() => readStoreCache());
 
   const [collectionFilter, setCollectionFilter] = useState<
-    'Все' | WatchCollection
+    'Все' | WatchCategory
   >('Все');
   const [strapFilter, setStrapFilter] = useState<'Все' | StrapMaterial>('Все');
   const [sizeFilter, setSizeFilter] = useState<CaseSizeGroup>('all');
@@ -316,7 +317,10 @@ export default function App() {
     const normalizedQuery = searchQuery.trim().toLowerCase();
 
     const matches = visibleStoreWatches.filter((watch) => {
-      if (collectionFilter !== 'Все' && watch.collection !== collectionFilter) {
+      if (
+        collectionFilter !== 'Все' &&
+        getWatchCategory(watch) !== collectionFilter
+      ) {
         return false;
       }
 
@@ -339,7 +343,7 @@ export default function App() {
       if (normalizedQuery) {
         const haystack = [
           watch.name,
-          watch.collection,
+          getWatchCategory(watch),
           watch.sku,
           watch.shortNote,
           watch.specs.caseMaterial,
@@ -411,7 +415,7 @@ export default function App() {
             brandName={settings.brandName}
             telegramUsername={settings.telegramUsername}
             onTelegramUnconfigured={() => setTgModalOpen(true)}
-            onSelectCollectionShortcut={() => setCollectionFilter('Классика')}
+            onSelectCollectionShortcut={() => setCollectionFilter('Все')}
           />
 
           <main>
@@ -530,7 +534,7 @@ export default function App() {
               <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                 <div
                   role="tablist"
-                  aria-label="Фильтр по коллекции"
+                  aria-label="Фильтр по категории"
                   className="flex items-center gap-1 overflow-x-auto bg-[#f3f3f1] p-1"
                 >
                   {COLLECTIONS.map((entry) => {
@@ -721,7 +725,7 @@ export default function App() {
 
                       <div className="mt-4 flex flex-1 flex-col">
                         <div className="flex flex-wrap items-center gap-2 text-[12px] text-[#6b6b68]">
-                          <span>{watch.collection}</span>
+                          <span>{getWatchCategory(watch)}</span>
                           <span aria-hidden="true">·</span>
                           <span className="tabular-nums">
                             {watch.specs.diameterMm} мм

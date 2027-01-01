@@ -1,4 +1,9 @@
-export type WatchCollection = 'Классика' | 'Ультратонкие' | 'Хронографы' | 'Унисекс';
+export type WatchCategory = 'Мужские' | 'Женские' | 'Унисекс';
+export type WatchCollection =
+  | WatchCategory
+  | 'Классика'
+  | 'Ультратонкие'
+  | 'Хронографы';
 export type StrapMaterial = 'Кожа' | 'Металл' | 'Текстиль';
 export type CaseSizeGroup = 'all' | 'compact' | 'medium' | 'large';
 export type SortOption = 'popular' | 'price-asc' | 'price-desc';
@@ -133,6 +138,21 @@ export function getWatchGallery(watch: Watch): string[] {
   return result.slice(0, 8);
 }
 
+export function getWatchCategory(
+  watch: Pick<Watch, 'collection' | 'specs'>
+): WatchCategory {
+  if (
+    watch.collection === 'Мужские' ||
+    watch.collection === 'Женские' ||
+    watch.collection === 'Унисекс'
+  ) {
+    return watch.collection;
+  }
+  if (watch.collection === 'Ультратонкие') return 'Унисекс';
+  if (watch.specs?.diameterMm <= 35) return 'Женские';
+  return 'Мужские';
+}
+
 export const STUDIO_IMAGE_PRESETS = [
   {
     label: 'Lanweins — спереди',
@@ -224,7 +244,7 @@ export const LANWEINS_TEMPLATE_WATCH: Watch = {
   id: 'lanweins-silver',
   sku: 'LW-0340',
   name: 'Lanweins Silver',
-  collection: 'Классика',
+  collection: 'Мужские',
   basePriceByn: 360,
   shortNote: 'Серебристый циферблат · день и дата · стальной браслет · 40 мм',
   description:
@@ -267,7 +287,7 @@ export const BENDIAN_TEMPLATE_WATCH: Watch = {
   id: 'bendian-rose-gold',
   sku: 'BD-0240',
   name: 'Bendian Two-Tone',
-  collection: 'Хронографы',
+  collection: 'Мужские',
   basePriceByn: 420,
   shortNote: 'Розовое золото и сталь · дата · индикатор дня и ночи · 40 мм',
   description:
@@ -310,7 +330,7 @@ export const BINDLEY_TEMPLATE_WATCH: Watch = {
   id: 'bindley-moonphase',
   sku: 'BN-0140',
   name: 'Bindley Moonphase',
-  collection: 'Классика',
+  collection: 'Мужские',
   basePriceByn: 390,
   shortNote: 'Римские цифры · индикатор дня и ночи · 40 мм',
   description:
@@ -357,7 +377,7 @@ export const DEFAULT_WATCHES: Watch[] = [
     id: 'polden-01',
     sku: 'PL-0138',
     name: 'Полдень 01',
-    collection: 'Классика',
+    collection: 'Мужские',
     basePriceByn: 490,
     shortNote: 'Матовый белый циферблат · 38 мм',
     description:
@@ -407,7 +427,7 @@ export const DEFAULT_WATCHES: Watch[] = [
     id: 'ton-02',
     sku: 'TN-0240',
     name: 'Тон 02 Милан',
-    collection: 'Ультратонкие',
+    collection: 'Унисекс',
     basePriceByn: 540,
     shortNote: 'Тонкий корпус · 40 мм',
     description:
@@ -507,7 +527,7 @@ export const DEFAULT_WATCHES: Watch[] = [
     id: 'hrono-04',
     sku: 'HR-0442',
     name: 'Хроно 04',
-    collection: 'Хронографы',
+    collection: 'Мужские',
     basePriceByn: 690,
     shortNote: 'Два утопленных счётчика · 42 мм',
     description:
@@ -607,7 +627,7 @@ export const DEFAULT_WATCHES: Watch[] = [
     id: 'luch-06',
     sku: 'LC-0634',
     name: 'Луч 06',
-    collection: 'Классика',
+    collection: 'Женские',
     basePriceByn: 510,
     shortNote: 'Перламутровый циферблат · 34 мм',
     description:
@@ -655,18 +675,16 @@ export const DEFAULT_WATCHES: Watch[] = [
   },
 ];
 
-export const COLLECTIONS: Array<'Все' | WatchCollection> = [
+export const COLLECTIONS: Array<'Все' | WatchCategory> = [
   'Все',
-  'Классика',
-  'Ультратонкие',
-  'Хронографы',
+  'Мужские',
+  'Женские',
   'Унисекс',
 ];
 
-export const WATCH_COLLECTION_OPTIONS: WatchCollection[] = [
-  'Классика',
-  'Ультратонкие',
-  'Хронографы',
+export const WATCH_COLLECTION_OPTIONS: WatchCategory[] = [
+  'Мужские',
+  'Женские',
   'Унисекс',
 ];
 
