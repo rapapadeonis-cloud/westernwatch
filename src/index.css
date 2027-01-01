@@ -40,6 +40,44 @@
   font-variant-numeric: tabular-nums;
 }
 
+@keyframes watch-hand-sweep {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.watch-loader-second {
+  transform-origin: 50px 50px;
+  animation: watch-hand-sweep 3.2s linear infinite;
+}
+
+.watch-loader-minute {
+  transform-origin: 50px 50px;
+  animation: watch-hand-sweep 19.2s linear infinite;
+}
+
+.watch-loader-hour {
+  transform-origin: 50px 50px;
+  animation: watch-hand-sweep 96s linear infinite;
+}
+
+@keyframes watch-loader-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
+.watch-loader-caption {
+  animation: watch-loader-pulse 2s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

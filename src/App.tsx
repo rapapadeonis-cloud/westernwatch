@@ -47,6 +47,7 @@ import { WatchImage } from './components/WatchImage';
 import { WatchDetailModal } from './components/WatchDetailModal';
 import { AdminPanel } from './components/AdminPanel';
 import { TelegramMissingModal } from './components/TelegramMissingModal';
+import { LoadingScreen } from './components/LoadingScreen';
 
 export default function App() {
   const [collectionFilter, setCollectionFilter] = useState<
@@ -66,6 +67,8 @@ export default function App() {
   const [hasCloudWatches, setHasCloudWatches] = useState(false);
   const [settings, setSettings] = useState<StoreSettings>(DEFAULT_STORE_SETTINGS);
   const [dataLoading, setDataLoading] = useState(true);
+  const [initialLoaded, setInitialLoaded] = useState(false);
+  const [loaderMounted, setLoaderMounted] = useState(true);
 
   const [selectedWatch, setSelectedWatch] = useState<Watch | null>(null);
   const [adminOpen, setAdminOpen] = useState(false);
@@ -102,28 +105,6 @@ export default function App() {
   const loadStoreData = useCallback(async (adminMode: boolean) => {
     setDataLoading(true);
     try {
-      const settingsSnap = await getDoc(doc(db, 'storeSettings', 'public'));
-      if (settingsSnap.exists()) {
-        const raw = settingsSnap.data() as Partial<StoreSettings>;
-        setSettings({
-          brandName: raw.brandName || DEFAULT_STORE_SETTINGS.brandName,
-          telegramUsername: raw.telegramUsername ?? '',
-          city: raw.city || DEFAULT_STORE_SETTINGS.city,
-          deliverySummary:
-            raw.deliverySummary || DEFAULT_STORE_SETTINGS.deliverySummary,
-          pickupAddress: raw.pickupAddress ?? '',
-          workingHours: raw.workingHours ?? '',
-          freeDeliveryThresholdByn:
-            typeof raw.freeDeliveryThresholdByn === 'number'
-              ? raw.freeDeliveryThresholdByn
-              : DEFAULT_STORE_SETTINGS.freeDeliveryThresholdByn,
-        });
-      }
-    } catch (error) {
-      handleFirestoreError(error, OperationType.GET, 'storeSettings/public');
-    }
-
-    try {
       const watchesQuery = adminMode
         ? query(collection(db, 'watches'), limit(50))
         : query(
@@ -131,26 +112,73 @@ export default function App() {
             where('isPublished', '==', true),
             limit(50)
           );
-      const snapshot = await getDocs(watchesQuery);
-      if (!snapshot.empty) {
-        const loaded: Watch[] = snapshot.docs.map((docSnap) => {
-          const data = docSnap.data() as Omit<Watch, 'id'>;
-          return {
-            ...data,
-            id: docSnap.id,
-          };
-        });
-        loaded.sort((a, b) => a.featuredRank - b.featuredRank);
-        setCloudWatches(loaded);
-        setHasCloudWatches(true);
+
+      const [settingsResult, watchesResult] = await Promise.allSettled([
+        getDoc(doc(db, 'storeSettings', 'public')),
+        getDocs(watchesQuery),
+      ]);
+
+      if (settingsResult.status === 'fulfilled') {
+        const settingsSnap = settingsResult.value;
+        if (settingsSnap.exists()) {
+          const raw = settingsSnap.data() as Partial<StoreSettings>;
+          setSettings({
+            brandName: raw.brandName || DEFAULT_STORE_SETTINGS.brandName,
+            telegramUsername: raw.telegramUsername ?? '',
+            city: raw.city || DEFAULT_STORE_SETTINGS.city,
+            deliverySummary:
+              raw.deliverySummary || DEFAULT_STORE_SETTINGS.deliverySummary,
+            pickupAddress: raw.pickupAddress ?? '',
+            workingHours: raw.workingHours ?? '',
+            freeDeliveryThresholdByn:
+              typeof raw.freeDeliveryThresholdByn === 'number'
+                ? raw.freeDeliveryThresholdByn
+                : DEFAULT_STORE_SETTINGS.freeDeliveryThresholdByn,
+          });
+        }
       } else {
-        setCloudWatches([]);
-        setHasCloudWatches(false);
+        try {
+          handleFirestoreError(
+            settingsResult.reason,
+            OperationType.GET,
+            'storeSettings/public'
+          );
+        } catch {
+          // Logged by handleFirestoreError; continue loading catalog gracefully
+        }
       }
-    } catch (error) {
-      handleFirestoreError(error, OperationType.LIST, 'watches');
+
+      if (watchesResult.status === 'fulfilled') {
+        const snapshot = watchesResult.value;
+        if (!snapshot.empty) {
+          const loaded: Watch[] = snapshot.docs.map((docSnap) => {
+            const data = docSnap.data() as Omit<Watch, 'id'>;
+            return {
+              ...data,
+              id: docSnap.id,
+            };
+          });
+          loaded.sort((a, b) => a.featuredRank - b.featuredRank);
+          setCloudWatches(loaded);
+          setHasCloudWatches(true);
+        } else {
+          setCloudWatches([]);
+          setHasCloudWatches(false);
+        }
+      } else {
+        try {
+          handleFirestoreError(
+            watchesResult.reason,
+            OperationType.LIST,
+            'watches'
+          );
+        } catch {
+          // Logged by handleFirestoreError; fallback to starter catalog if empty
+        }
+      }
     } finally {
       setDataLoading(false);
+      setInitialLoaded(true);
     }
   }, []);
 
@@ -158,6 +186,24 @@ export default function App() {
     if (!authReady) return;
     void loadStoreData(isAdmin);
   }, [authReady, isAdmin, loadStoreData]);
+
+  // Safety fallback so a slow/blocked connection never leaves visitors stuck on the loader
+  useEffect(() => {
+    if (initialLoaded) return;
+    const fallbackTimer = window.setTimeout(() => {
+      setInitialLoaded(true);
+      setDataLoading(false);
+    }, 5000);
+    return () => window.clearTimeout(fallbackTimer);
+  }, [initialLoaded]);
+
+  useEffect(() => {
+    if (!initialLoaded) return;
+    const fadeTimer = window.setTimeout(() => {
+      setLoaderMounted(false);
+    }, 520);
+    return () => window.clearTimeout(fadeTimer);
+  }, [initialLoaded]);
 
   useEffect(() => {
     if (!toast) return;
@@ -263,14 +309,17 @@ export default function App() {
 
   return (
     <div id="top" className="min-h-screen bg-white text-[#141413]">
-      <Header
-        brandName={settings.brandName}
-        telegramUsername={settings.telegramUsername}
-        onTelegramUnconfigured={() => setTgModalOpen(true)}
-        onSelectCollectionShortcut={() => setCollectionFilter('Классика')}
-      />
+      {loaderMounted && <LoadingScreen visible={!initialLoaded} />}
+      {initialLoaded && (
+        <>
+          <Header
+            brandName={settings.brandName}
+            telegramUsername={settings.telegramUsername}
+            onTelegramUnconfigured={() => setTgModalOpen(true)}
+            onSelectCollectionShortcut={() => setCollectionFilter('Классика')}
+          />
 
-      <main>
+          <main>
         {/* Hero Section */}
         <section className="mx-auto max-w-[1240px] px-5 pt-10 pb-16 sm:px-8 sm:pt-14 sm:pb-24">
           <div className="grid grid-cols-1 items-stretch gap-10 lg:grid-cols-12 lg:gap-12">
@@ -812,20 +861,22 @@ export default function App() {
         onOpenAdminSettings={() => openAdmin('settings')}
       />
 
-      {/* Owner Admin Panel */}
-      <AdminPanel
-        open={adminOpen}
-        initialTab={adminTab}
-        user={user}
-        authReady={authReady}
-        isAdmin={isAdmin}
-        watches={allWatches}
-        hasCloudWatches={hasCloudWatches}
-        settings={settings}
-        onClose={() => setAdminOpen(false)}
-        onRefreshData={() => loadStoreData(isAdmin)}
-        onNotify={(message) => setToast(message)}
-      />
+          {/* Owner Admin Panel */}
+          <AdminPanel
+            open={adminOpen}
+            initialTab={adminTab}
+            user={user}
+            authReady={authReady}
+            isAdmin={isAdmin}
+            watches={allWatches}
+            hasCloudWatches={hasCloudWatches}
+            settings={settings}
+            onClose={() => setAdminOpen(false)}
+            onRefreshData={() => loadStoreData(isAdmin)}
+            onNotify={(message) => setToast(message)}
+          />
+        </>
+      )}
     </div>
   );
 }
