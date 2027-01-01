@@ -49,8 +49,20 @@ import { WatchDetailModal } from './components/WatchDetailModal';
 import { AdminPanel } from './components/AdminPanel';
 import { TelegramMissingModal } from './components/TelegramMissingModal';
 import { LoadingScreen } from './components/LoadingScreen';
+import { Snowfall } from './components/Snowfall';
 
 const STORE_CACHE_KEY = 'polden_store_cache_v1';
+const SNOW_PREF_KEY = 'polden_winter_snow';
+
+function readSnowPreference(): boolean {
+  try {
+    const raw = window.localStorage.getItem(SNOW_PREF_KEY);
+    if (raw === '0') return false;
+    return true;
+  } catch {
+    return true;
+  }
+}
 
 interface StoreCache {
   settings: StoreSettings;
@@ -134,6 +146,21 @@ export default function App() {
   const [adminTab, setAdminTab] = useState<'watches' | 'settings'>('watches');
   const [tgModalOpen, setTgModalOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [snowEnabled, setSnowEnabled] = useState<boolean>(() =>
+    readSnowPreference()
+  );
+
+  const toggleSnow = () => {
+    setSnowEnabled((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(SNOW_PREF_KEY, next ? '1' : '0');
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  };
 
   useEffect(() => {
     void testConnection();
@@ -411,23 +438,31 @@ export default function App() {
       {loaderMounted && <LoadingScreen visible={!initialLoaded} />}
       {initialLoaded && (
         <>
+          <Snowfall active={snowEnabled} />
           <Header
             brandName={settings.brandName}
+            city={settings.city}
             telegramUsername={settings.telegramUsername}
+            snowEnabled={snowEnabled}
+            onToggleSnow={toggleSnow}
             onTelegramUnconfigured={() => setTgModalOpen(true)}
             onSelectCollectionShortcut={() => setCollectionFilter('Все')}
           />
 
           <main>
         {/* Hero Section */}
-        <section className="mx-auto max-w-[1240px] px-5 pt-10 pb-16 sm:px-8 sm:pt-14 sm:pb-24">
+        <section className="mx-auto max-w-[1240px] px-5 pt-12 pb-16 sm:px-8 sm:pt-16 sm:pb-24">
           <div className="grid grid-cols-1 items-stretch gap-10 lg:grid-cols-12 lg:gap-12">
             <div className="flex flex-col justify-center lg:col-span-5">
-              <p className="text-[13px] text-[#6b6b68]">
-                {settings.city} · Классические наручные часы
-              </p>
+              <div className="flex items-center gap-3 text-[13px] text-[#6b6b68]">
+                <span
+                  aria-hidden="true"
+                  className="inline-block h-px w-7 bg-[#b89862]"
+                />
+                <span>{settings.city} · Новогодняя подборка</span>
+              </div>
               <h1 className="mt-4 font-display text-[clamp(2.65rem,4.8vw,4.25rem)] font-normal leading-[1.06] tracking-[-0.01em] text-[#141413]">
-                Классика с характером на каждый день
+                Классика в подарок к Новому году
               </h1>
               <p className="mt-6 max-w-md text-[15px] leading-[1.65] text-[#4a4d52]">
                 Наручные часы на стальных, миланских и двухцветных браслетах:
@@ -438,14 +473,14 @@ export default function App() {
               <div className="mt-8 flex flex-wrap items-center gap-6">
                 <a
                   href="#catalog"
-                  className="inline-flex min-h-[48px] items-center justify-center bg-[#141413] px-7 py-3 text-[14px] font-medium text-white transition-colors duration-150 hover:bg-[#2b2b29] whitespace-nowrap"
+                  className="inline-flex min-h-[48px] items-center justify-center bg-[#1b342b] px-7 py-3 text-[14px] font-medium text-white transition-colors duration-150 hover:bg-[#25463a] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1b342b] focus-visible:ring-offset-2"
                 >
                   Смотреть каталог
                 </a>
                 <button
                   type="button"
                   onClick={() => setSelectedWatch(flagship)}
-                  className="inline-flex min-h-[44px] items-center gap-2 text-[14px] font-medium text-[#141413] transition-colors hover:text-[#6b6b68] hover:underline underline-offset-4 whitespace-nowrap"
+                  className="inline-flex min-h-[44px] items-center gap-2 text-[14px] font-medium text-[#1b342b] transition-colors hover:text-[#25463a] hover:underline underline-offset-4 whitespace-nowrap"
                 >
                   <span>О модели {flagship.name}</span>
                   <ArrowDown
@@ -454,7 +489,7 @@ export default function App() {
                   />
                 </button>
               </div>
-              <dl className="mt-12 grid grid-cols-3 gap-6 border-t border-[#e5e5e2] pt-6">
+              <dl className="mt-12 grid grid-cols-3 gap-6 border-t border-[#dde4e1] pt-6">
                 <div>
                   <dt className="text-[12px] text-[#6b6b68]">Корпус</dt>
                   <dd className="mt-1 text-[15px] font-medium tabular-nums text-[#141413]">
@@ -605,8 +640,8 @@ export default function App() {
                           onClick={() => setStrapFilter(material)}
                           className={`min-h-[34px] px-2.5 py-1 transition-colors whitespace-nowrap shrink-0 ${
                             active
-                              ? 'bg-[#141413] text-white'
-                              : 'text-[#4a4d52] hover:bg-[#f3f3f1] hover:text-[#141413]'
+                              ? 'bg-[#1b342b] text-white'
+                              : 'text-[#4a4d52] hover:bg-[#f6f8f7] hover:text-[#1b342b]'
                           }`}
                         >
                           {material}
@@ -626,8 +661,8 @@ export default function App() {
                           onClick={() => setSizeFilter(size.id)}
                           className={`min-h-[34px] px-2.5 py-1 tabular-nums transition-colors whitespace-nowrap shrink-0 ${
                             active
-                              ? 'bg-[#141413] text-white'
-                              : 'text-[#4a4d52] hover:bg-[#f3f3f1] hover:text-[#141413]'
+                              ? 'bg-[#1b342b] text-white'
+                              : 'text-[#4a4d52] hover:bg-[#f6f8f7] hover:text-[#1b342b]'
                           }`}
                         >
                           {size.label}
@@ -680,7 +715,7 @@ export default function App() {
                 ))}
               </div>
             ) : filteredWatches.length === 0 ? (
-              <div className="my-16 flex flex-col items-center justify-center border border-[#e5e5e2] bg-[#f8f8f6] px-6 py-16 text-center">
+              <div className="my-16 flex flex-col items-center justify-center border border-[#dde4e1] bg-[#f6f8f7] px-6 py-16 text-center">
                 <p className="font-display text-3xl text-[#141413]">
                   По вашим параметрам ничего не найдено
                 </p>
@@ -691,7 +726,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="mt-6 min-h-[44px] bg-[#141413] px-6 py-2.5 text-[13px] font-medium text-white transition-colors hover:bg-[#2b2b29]"
+                  className="mt-6 min-h-[44px] bg-[#1b342b] px-6 py-2.5 text-[13px] font-medium text-white transition-colors hover:bg-[#25463a]"
                 >
                   Сбросить фильтры
                 </button>
@@ -767,7 +802,7 @@ export default function App() {
                               href={cardTelegramUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex min-h-[38px] items-center gap-1.5 bg-[#141413] px-4 py-2 text-[13px] font-medium text-white transition-colors duration-150 hover:bg-[#2b2b29] whitespace-nowrap shrink-0"
+                              className="inline-flex min-h-[38px] items-center gap-1.5 bg-[#1b342b] px-4 py-2 text-[13px] font-medium text-white transition-colors duration-150 hover:bg-[#25463a] whitespace-nowrap shrink-0"
                             >
                               <Send
                                 className="h-3.5 w-3.5 stroke-[1.75]"
@@ -779,7 +814,7 @@ export default function App() {
                             <button
                               type="button"
                               onClick={() => setTgModalOpen(true)}
-                              className="inline-flex min-h-[38px] items-center gap-1.5 bg-[#141413] px-4 py-2 text-[13px] font-medium text-white transition-colors duration-150 hover:bg-[#2b2b29] whitespace-nowrap shrink-0"
+                              className="inline-flex min-h-[38px] items-center gap-1.5 bg-[#1b342b] px-4 py-2 text-[13px] font-medium text-white transition-colors duration-150 hover:bg-[#25463a] whitespace-nowrap shrink-0"
                             >
                               <Send
                                 className="h-3.5 w-3.5 stroke-[1.75]"
@@ -808,7 +843,7 @@ export default function App() {
         {/* Craftsmanship & Delivery Section */}
         <section
           id="about"
-          className="scroll-mt-20 border-t border-[#e5e5e2] bg-[#f8f8f6] py-16 sm:py-24"
+          className="scroll-mt-20 border-t border-[#dde4e1] bg-[#f6f8f7] py-16 sm:py-24"
         >
           <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
             <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
@@ -830,7 +865,7 @@ export default function App() {
 
             <div
               id="delivery"
-              className="mt-14 grid scroll-mt-24 grid-cols-1 gap-8 border-t border-[#e5e5e2] pt-10 md:grid-cols-3 md:gap-12"
+              className="mt-14 grid scroll-mt-24 grid-cols-1 gap-8 border-t border-[#dde4e1] pt-10 md:grid-cols-3 md:gap-12"
             >
               <div>
                 <h3 className="text-[15px] font-semibold text-[#141413]">
@@ -924,9 +959,14 @@ export default function App() {
           </div>
         </div>
 
-        <div className="mx-auto mt-8 max-w-[1240px] border-t border-[#efefe9] px-5 pt-6 text-[12px] text-[#6b6b68] sm:px-8">
-          © 2026 {settings.brandName}. {settings.city}. Все цены указаны в
-          белорусских рублях (BYN).
+        <div className="mx-auto mt-8 flex max-w-[1240px] flex-col gap-2 border-t border-[#dde4e1] px-5 pt-6 text-[12px] text-[#6b6b68] sm:flex-row sm:items-center sm:justify-between sm:px-8">
+          <span>
+            © 2027 {settings.brandName}. {settings.city}. Все цены указаны в
+            белорусских рублях (BYN).
+          </span>
+          <span className="text-[#1b342b]">
+            С Новым годом и тёплых праздников
+          </span>
         </div>
       </footer>
 

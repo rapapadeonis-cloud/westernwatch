@@ -30,14 +30,14 @@ export function LoadingScreen({ visible }: LoadingScreenProps) {
             cx="50"
             cy="50"
             r="44"
-            stroke="#e5e5e2"
+            stroke="#dde4e1"
             strokeWidth="1.25"
           />
           <circle
             cx="50"
             cy="50"
             r="39"
-            stroke="#f3f3f1"
+            stroke="#f0f4f2"
             strokeWidth="0.75"
           />
 
@@ -49,7 +49,7 @@ export function LoadingScreen({ visible }: LoadingScreenProps) {
               y1={isMajor ? '11' : '13'}
               x2="50"
               y2={isMajor ? '18' : '17'}
-              stroke={isMajor ? '#141413' : '#9a9a95'}
+              stroke={isMajor ? '#1b342b' : '#9aa4a0'}
               strokeWidth={isMajor ? '1.5' : '1'}
               strokeLinecap="round"
               transform={`rotate(${angle} 50 50)`}
@@ -64,7 +64,7 @@ export function LoadingScreen({ visible }: LoadingScreenProps) {
               y1="50"
               x2="50"
               y2="30"
-              stroke="#141413"
+              stroke="#1b342b"
               strokeWidth="2.1"
               strokeLinecap="round"
             />
@@ -78,7 +78,7 @@ export function LoadingScreen({ visible }: LoadingScreenProps) {
               y1="50"
               x2="50"
               y2="21"
-              stroke="#141413"
+              stroke="#1b342b"
               strokeWidth="1.5"
               strokeLinecap="round"
             />
@@ -91,14 +91,14 @@ export function LoadingScreen({ visible }: LoadingScreenProps) {
             y1="56"
             x2="50"
             y2="17"
-            stroke="#6b6b68"
-            strokeWidth="0.9"
+            stroke="#b89862"
+            strokeWidth="1"
             strokeLinecap="round"
           />
 
           {/* Center pinion */}
-          <circle cx="50" cy="50" r="2.75" fill="#141413" />
-          <circle cx="50" cy="50" r="1" fill="#ffffff" />
+          <circle cx="50" cy="50" r="2.75" fill="#1b342b" />
+          <circle cx="50" cy="50" r="1" fill="#f5f0e6" />
         </svg>
       </div>
 

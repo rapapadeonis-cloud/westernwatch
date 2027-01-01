@@ -229,10 +229,10 @@ export function WatchDetailModal({
                       key={strap.id}
                       type="button"
                       onClick={() => setSelectedStrapId(strap.id)}
-                      className={`inline-flex min-h-[40px] items-center gap-2.5 border px-3 py-2 text-[13px] transition-colors duration-150 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141413] ${
+                      className={`inline-flex min-h-[40px] items-center gap-2.5 border px-3 py-2 text-[13px] transition-colors duration-150 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1b342b] ${
                         isSelected
-                          ? 'border-[#141413] bg-[#141413] text-white'
-                          : 'border-[#e5e5e2] bg-white text-[#141413] hover:border-[#141413]'
+                          ? 'border-[#1b342b] bg-[#1b342b] text-white'
+                          : 'border-[#e5e5e2] bg-white text-[#141413] hover:border-[#1b342b]'
                       }`}
                     >
                       <span
@@ -266,7 +266,7 @@ export function WatchDetailModal({
                 href={telegramUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex min-h-[48px] w-full items-center justify-center gap-2 bg-[#141413] px-6 py-3 text-[14px] font-medium text-white transition-colors duration-150 hover:bg-[#2b2b29] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141413] focus-visible:ring-offset-2"
+                className="flex min-h-[48px] w-full items-center justify-center gap-2 bg-[#1b342b] px-6 py-3 text-[14px] font-medium text-white transition-colors duration-150 hover:bg-[#25463a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1b342b] focus-visible:ring-offset-2"
               >
                 <Send className="h-4 w-4 stroke-[1.75]" aria-hidden="true" />
                 <span>Написать в Telegram — {formatByn(currentPrice)}</span>
@@ -275,14 +275,14 @@ export function WatchDetailModal({
               <button
                 type="button"
                 onClick={onTelegramUnconfigured}
-                className="flex min-h-[48px] w-full items-center justify-center gap-2 bg-[#141413] px-6 py-3 text-[14px] font-medium text-white transition-colors duration-150 hover:bg-[#2b2b29] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141413] focus-visible:ring-offset-2"
+                className="flex min-h-[48px] w-full items-center justify-center gap-2 bg-[#1b342b] px-6 py-3 text-[14px] font-medium text-white transition-colors duration-150 hover:bg-[#25463a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1b342b] focus-visible:ring-offset-2"
               >
                 <Send className="h-4 w-4 stroke-[1.75]" aria-hidden="true" />
                 <span>Написать в Telegram — {formatByn(currentPrice)}</span>
               </button>
             )}
             <p className="mt-2.5 flex items-center gap-1.5 text-[12px] text-[#6b6b68]">
-              <Check className="h-3.5 w-3.5 text-[#141413]" aria-hidden="true" />
+              <Check className="h-3.5 w-3.5 text-[#1b342b]" aria-hidden="true" />
               <span>
                 {qualifiesFreeDelivery
                   ? `Бесплатная доставка по г. ${settings.city}`

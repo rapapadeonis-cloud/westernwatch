@@ -10,6 +10,12 @@
   --color-muted: #6b6b68;
   --color-steel: #4a4d52;
   --color-ink: #141413;
+  --color-pine: #1b342b;
+  --color-pine-hover: #25463a;
+  --color-champagne: #b89862;
+  --color-champagne-soft: #f5f0e6;
+  --color-frost: #dde4e1;
+  --color-snow-bg: #f6f8f7;
 }
 
 @layer base {
@@ -78,9 +84,48 @@
   animation: watch-loader-pulse 2s ease-in-out infinite;
 }
 
+@keyframes snow-fall {
+  0% {
+    transform: translate3d(0, -8vh, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(var(--snow-drift, 16px), 52vh, 0) rotate(140deg);
+  }
+  100% {
+    transform: translate3d(calc(var(--snow-drift, 16px) * -0.5), 108vh, 0)
+      rotate(280deg);
+  }
+}
+
+.snowflake-item {
+  position: absolute;
+  top: 0;
+  will-change: transform;
+  animation-name: snow-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes garland-twinkle {
+  0%,
+  100% {
+    opacity: 0.52;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.garland-bulb {
+  animation: garland-twinkle 3.6s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  .snowfall-layer {
+    display: none;
   }
   *,
   *::before,
