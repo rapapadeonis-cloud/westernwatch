@@ -49,7 +49,59 @@ import { AdminPanel } from './components/AdminPanel';
 import { TelegramMissingModal } from './components/TelegramMissingModal';
 import { LoadingScreen } from './components/LoadingScreen';
 
+const STORE_CACHE_KEY = 'polden_store_cache_v1';
+
+interface StoreCache {
+  settings: StoreSettings;
+  watches: Watch[];
+}
+
+function readStoreCache(): StoreCache | null {
+  try {
+    const raw = window.localStorage.getItem(STORE_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<StoreCache>;
+    if (
+      !parsed ||
+      typeof parsed !== 'object' ||
+      !parsed.settings ||
+      typeof parsed.settings.brandName !== 'string' ||
+      !Array.isArray(parsed.watches) ||
+      parsed.watches.length === 0
+    ) {
+      return null;
+    }
+    return {
+      settings: parsed.settings,
+      watches: parsed.watches,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeStoreCache(nextSettings: StoreSettings | null, nextWatches: Watch[] | null) {
+  try {
+    if (!nextSettings && !nextWatches) return;
+    const prev = readStoreCache();
+    const mergedSettings = nextSettings ?? prev?.settings;
+    const mergedWatches = nextWatches ?? prev?.watches;
+    if (!mergedSettings || !mergedWatches || mergedWatches.length === 0) return;
+    window.localStorage.setItem(
+      STORE_CACHE_KEY,
+      JSON.stringify({
+        settings: mergedSettings,
+        watches: mergedWatches,
+      })
+    );
+  } catch {
+    // Ignore storage quota or privacy-mode errors
+  }
+}
+
 export default function App() {
+  const [initialCache] = useState<StoreCache | null>(() => readStoreCache());
+
   const [collectionFilter, setCollectionFilter] = useState<
     'Все' | WatchCollection
   >('Все');
@@ -63,12 +115,18 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
 
-  const [cloudWatches, setCloudWatches] = useState<Watch[]>([]);
-  const [hasCloudWatches, setHasCloudWatches] = useState(false);
-  const [settings, setSettings] = useState<StoreSettings>(DEFAULT_STORE_SETTINGS);
-  const [dataLoading, setDataLoading] = useState(true);
-  const [initialLoaded, setInitialLoaded] = useState(false);
-  const [loaderMounted, setLoaderMounted] = useState(true);
+  const [cloudWatches, setCloudWatches] = useState<Watch[]>(
+    () => initialCache?.watches ?? []
+  );
+  const [hasCloudWatches, setHasCloudWatches] = useState(
+    () => Boolean(initialCache?.watches.length)
+  );
+  const [settings, setSettings] = useState<StoreSettings>(
+    () => initialCache?.settings ?? DEFAULT_STORE_SETTINGS
+  );
+  const [dataLoading, setDataLoading] = useState(() => !initialCache);
+  const [initialLoaded, setInitialLoaded] = useState(() => Boolean(initialCache));
+  const [loaderMounted, setLoaderMounted] = useState(() => !initialCache);
 
   const [selectedWatch, setSelectedWatch] = useState<Watch | null>(null);
   const [adminOpen, setAdminOpen] = useState(false);
@@ -102,98 +160,135 @@ export default function App() {
     return unsubscribe;
   }, []);
 
-  const loadStoreData = useCallback(async (adminMode: boolean) => {
-    setDataLoading(true);
-    try {
-      const watchesQuery = adminMode
-        ? query(collection(db, 'watches'), limit(50))
-        : query(
-            collection(db, 'watches'),
-            where('isPublished', '==', true),
-            limit(50)
-          );
-
-      const [settingsResult, watchesResult] = await Promise.allSettled([
-        getDoc(doc(db, 'storeSettings', 'public')),
-        getDocs(watchesQuery),
-      ]);
-
-      if (settingsResult.status === 'fulfilled') {
-        const settingsSnap = settingsResult.value;
-        if (settingsSnap.exists()) {
-          const raw = settingsSnap.data() as Partial<StoreSettings>;
-          setSettings({
-            brandName: raw.brandName || DEFAULT_STORE_SETTINGS.brandName,
-            telegramUsername: raw.telegramUsername ?? '',
-            city: raw.city || DEFAULT_STORE_SETTINGS.city,
-            deliverySummary:
-              raw.deliverySummary || DEFAULT_STORE_SETTINGS.deliverySummary,
-            pickupAddress: raw.pickupAddress ?? '',
-            workingHours: raw.workingHours ?? '',
-            freeDeliveryThresholdByn:
-              typeof raw.freeDeliveryThresholdByn === 'number'
-                ? raw.freeDeliveryThresholdByn
-                : DEFAULT_STORE_SETTINGS.freeDeliveryThresholdByn,
-          });
-        }
-      } else {
-        try {
-          handleFirestoreError(
-            settingsResult.reason,
-            OperationType.GET,
-            'storeSettings/public'
-          );
-        } catch {
-          // Logged by handleFirestoreError; continue loading catalog gracefully
-        }
+  const loadStoreData = useCallback(
+    async (adminMode: boolean, showSkeleton = false, retryOnError = false) => {
+      if (showSkeleton) {
+        setDataLoading(true);
       }
+      try {
+        const watchesQuery = adminMode
+          ? query(collection(db, 'watches'), limit(50))
+          : query(
+              collection(db, 'watches'),
+              where('isPublished', '==', true),
+              limit(50)
+            );
 
-      if (watchesResult.status === 'fulfilled') {
-        const snapshot = watchesResult.value;
-        if (!snapshot.empty) {
-          const loaded: Watch[] = snapshot.docs.map((docSnap) => {
-            const data = docSnap.data() as Omit<Watch, 'id'>;
-            return {
-              ...data,
-              id: docSnap.id,
+        let [settingsResult, watchesResult] = await Promise.allSettled([
+          getDoc(doc(db, 'storeSettings', 'public')),
+          getDocs(watchesQuery),
+        ]);
+
+        if (
+          retryOnError &&
+          (settingsResult.status === 'rejected' ||
+            watchesResult.status === 'rejected')
+        ) {
+          await new Promise((resolve) => window.setTimeout(resolve, 600));
+          [settingsResult, watchesResult] = await Promise.allSettled([
+            settingsResult.status === 'rejected'
+              ? getDoc(doc(db, 'storeSettings', 'public'))
+              : Promise.resolve(settingsResult.value),
+            watchesResult.status === 'rejected'
+              ? getDocs(watchesQuery)
+              : Promise.resolve(watchesResult.value),
+          ]);
+        }
+
+        let loadedSettings: StoreSettings | null = null;
+        if (settingsResult.status === 'fulfilled') {
+          const settingsSnap = settingsResult.value;
+          if (settingsSnap.exists()) {
+            const raw = settingsSnap.data() as Partial<StoreSettings>;
+            loadedSettings = {
+              brandName: raw.brandName || DEFAULT_STORE_SETTINGS.brandName,
+              telegramUsername: raw.telegramUsername ?? '',
+              city: raw.city || DEFAULT_STORE_SETTINGS.city,
+              deliverySummary:
+                raw.deliverySummary || DEFAULT_STORE_SETTINGS.deliverySummary,
+              pickupAddress: raw.pickupAddress ?? '',
+              workingHours: raw.workingHours ?? '',
+              freeDeliveryThresholdByn:
+                typeof raw.freeDeliveryThresholdByn === 'number'
+                  ? raw.freeDeliveryThresholdByn
+                  : DEFAULT_STORE_SETTINGS.freeDeliveryThresholdByn,
             };
-          });
-          loaded.sort((a, b) => a.featuredRank - b.featuredRank);
-          setCloudWatches(loaded);
-          setHasCloudWatches(true);
+            setSettings(loadedSettings);
+          }
         } else {
-          setCloudWatches([]);
-          setHasCloudWatches(false);
+          try {
+            handleFirestoreError(
+              settingsResult.reason,
+              OperationType.GET,
+              'storeSettings/public'
+            );
+          } catch {
+            // Logged by handleFirestoreError; continue loading catalog gracefully
+          }
         }
-      } else {
-        try {
-          handleFirestoreError(
-            watchesResult.reason,
-            OperationType.LIST,
-            'watches'
-          );
-        } catch {
-          // Logged by handleFirestoreError; fallback to starter catalog if empty
-        }
-      }
-    } finally {
-      setDataLoading(false);
-      setInitialLoaded(true);
-    }
-  }, []);
 
+        let loadedPublicWatches: Watch[] | null = null;
+        if (watchesResult.status === 'fulfilled') {
+          const snapshot = watchesResult.value;
+          if (!snapshot.empty) {
+            const loaded: Watch[] = snapshot.docs.map((docSnap) => {
+              const data = docSnap.data() as Omit<Watch, 'id'>;
+              return {
+                ...data,
+                id: docSnap.id,
+              };
+            });
+            loaded.sort((a, b) => a.featuredRank - b.featuredRank);
+            setCloudWatches(loaded);
+            setHasCloudWatches(true);
+            loadedPublicWatches = loaded.filter((watch) => watch.isPublished);
+          } else {
+            setCloudWatches([]);
+            setHasCloudWatches(false);
+          }
+        } else {
+          try {
+            handleFirestoreError(
+              watchesResult.reason,
+              OperationType.LIST,
+              'watches'
+            );
+          } catch {
+            // Logged by handleFirestoreError; fallback to starter catalog if empty
+          }
+        }
+
+        if (loadedSettings || loadedPublicWatches) {
+          writeStoreCache(loadedSettings, loadedPublicWatches);
+        }
+      } finally {
+        setDataLoading(false);
+        setInitialLoaded(true);
+      }
+    },
+    []
+  );
+
+  // Start loading public settings and published catalog immediately on mount
+  // without waiting for Firebase Auth to resolve.
   useEffect(() => {
-    if (!authReady) return;
-    void loadStoreData(isAdmin);
+    void loadStoreData(false, false, true);
+  }, [loadStoreData]);
+
+  // Once auth confirms the owner, silently load hidden/draft watches too.
+  useEffect(() => {
+    if (!authReady || !isAdmin) return;
+    void loadStoreData(true, false, false);
   }, [authReady, isAdmin, loadStoreData]);
 
-  // Safety fallback so a slow/blocked connection never leaves visitors stuck on the loader
+  // Long safety fallback solely for fully offline / blocked networks so a
+  // normal 5-8s cold load never flashes default brand name or old prices.
   useEffect(() => {
     if (initialLoaded) return;
     const fallbackTimer = window.setTimeout(() => {
       setInitialLoaded(true);
       setDataLoading(false);
-    }, 5000);
+    }, 15000);
     return () => window.clearTimeout(fallbackTimer);
   }, [initialLoaded]);
 
